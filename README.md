@@ -131,24 +131,8 @@ Cada arquivo é um `PolyData` com pontos, conectividade dos segmentos (linhas) e
 | `w` / `s` | Alterna entre wireframe e superfície |
 | `q` | Fecha a janela |
 
-### Widgets da interface
+---
  
-As posições abaixo foram definidas em pixels para a janela de 1920×1080 aberta pelo `main.py`.
- 
-| Módulo | Widget | Função |
-| --- | --- | --- |
-| 1 | Checkbox "Cor em função do raio" | Liga/desliga o mapa de cores por raio (azul = fino, vermelho = grosso) |
-| 1 | Checkbox "Espessura em função do raio" | Liga/desliga a espessura do tubo proporcional ao raio |
-| 2 | Radio "Projeção ortogonal" / "Projeção Paralela" | Alterna o tipo de projeção da câmera |
-| 2 | Radio "Vista Frontal" / "Lateral" / "Superior" | Posiciona a câmera nos planos `yz`, `xz` e `xy` |
-| 4 | Checkbox "Árvore rasterizada (Scanline)" | Mostra/esconde a imagem rasterizada ao lado da árvore |
-| 5 | Radio "Sem Antialiasing" / "MSAA" / "FXAA" / "SSAA" | Seleciona a técnica de antialiasing |
-| 6 | Checkbox "Usar Liang-Barsky" | Recorta com Liang–Barsky |
-| 6 | Checkbox "Usar Cohen-Sutherland" | Recorta com Cohen–Sutherland (ligado por padrão) |
-| 6 | Slider "Tamanho da janela de recorte" | Altera o tamanho da janela (10% a 120% da árvore) |
-| 7 | Arrastar com o mouse (sem widget) | Move a janela de recorte (retângulo preto) sobre o polígono; o recorte é recalculado a cada movimento |
- 
-Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e raio mín./máx. (Módulo 1); nº de polígonos e pixels pintados (Módulo 4); e estatísticas do recorte (Módulo 6). No Módulo 7, o polígono original aparece em **cinza**, a janela em **preto** e a saída do Sutherland–Hodgman em **vermelho**.
 
 ### Widgets da interface
 
@@ -213,6 +197,8 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 | 1 (TP2) | Construção geométrica manual de malhas 3D trianguladas (cilindros fechados de 8 lados com base ortonormal `u, w, d` e tampas superior/inferior); mapeamento de atributos por vértice e por triângulo; gerenciamento de câmera e eventos de interação |
 | 2 (TP2) | Pipeline completo de rasterização em software: transformação de câmera, **Back-Face Culling** ($N \cdot V > 0$) com verificação de área assinada 2D, **Algoritmo do Pintor** (ordenação por profundidade média), **Z-Buffer** com interpolação baricêntrica de profundidade E sombreamento
 | 3 (TP2) | *A preencher* |
+
+---
  
 ### Realizado com auxílio de bibliotecas
  
