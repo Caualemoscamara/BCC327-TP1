@@ -1,20 +1,6 @@
 #Módulo 1 - Leitura, primitivas e atributos de modelos CCO (aulas 4 e 5).
 
-#Uso pela main:
-#    estado = read_and_config(plotter, caminho_vtk)
-
-#Teste isolado:
-#    python3 modulos/modulo1.py ../data/dados_modelos2D/tree2D_Nterm008.vtk
-#    (rodando a partir de src/)
-
-#O que faz:
-#  1. Lê o .vtk e informa nº de pontos, nº de segmentos e raio mín/máx.
-#  2. Representa cada segmento como um tubo (cilindro de 8 lados).
-#  3. Dois botões independentes:
-#        [Cor]       cor RGB em função do raio (azul = fino -> vermelho = grosso)
-#        [Espessura] espessura do tubo proporcional ao raio
-#     (ligados juntos, só um, ou nenhum).
-
+#execução individual: python3 modulos/modulo1.py ../data/dados_modelos2D/tree2D_Nterm008.vtk
 
 import sys
 from pathlib import Path
@@ -32,7 +18,7 @@ N_LADOS = 8
 
 
 #função para obter numeros de pontos e atributos
-def obeter_atributos(mesh):
+def obter_atributos(mesh):
     numero_pontos = mesh.n_points
     numero_segmentos = mesh.n_cells
     return numero_pontos, numero_segmentos
@@ -193,7 +179,7 @@ def read_and_config(plotter: pv.Plotter, path: str) -> dict:
     mesh = pv.read(path)                                  # arquivo é um polydata, entt mesh é um objeton pv.polydata
 
     #calcular atributos
-    numero_pontos, numero_segmentos = obeter_atributos(mesh)
+    numero_pontos, numero_segmentos = obter_atributos(mesh)
     nome_raio, raios, raio_min, raio_max = obter_raio(mesh)
 
     #Imprimir informações
@@ -233,13 +219,15 @@ def read_and_config(plotter: pv.Plotter, path: str) -> dict:
         plotter.view_xy()  # modelo 2D
     return estado
 
+def executar(caminho):
+    p = pv.Plotter()
+    read_and_config(p, caminho)
+    p.show()
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         caminho = sys.argv[1]
     else:
         caminho = PATH_FILE_MOD1
-        
-    p = pv.Plotter()
-    read_and_config(p, caminho)
-    p.show()
+
+    executar(caminho)

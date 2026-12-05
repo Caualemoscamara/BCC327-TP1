@@ -1,0 +1,327 @@
+# Módulo 1 (TP2) - Geometria 3D e preparação da cena
+#
+# execução : python3 modulos/modulo1_2.py ../data/dados_modelos3D/tree3D_Nterm016.vtk
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pyvista as pv
+from matplotlib.colors import ListedColormap
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from modulos.modulo1 import obter_raio
+from modulos.var_global import PATH_FILE_MOD1_2
+
+# constantes
+N_LADOS = 8                 # lados de cada cilindro
+FRACAO_RAIO_MAX = 0.015     # o maior vaso tem raio = 1,5% da diagonal do modelo
+TITULO_BARRA = "Raio do Vaso"
+
+
+# ler do arquivo
+def ler_modelo(caminho):
+    malha = pv.read(caminho)
+    pontos = np.asarray(malha.points)
+
+    nome_raio = None
+    for nome in malha.array_names:
+        if "raio" in nome.lower() or "radius" in nome.lower() or "radii" in nome.lower():
+            nome_raio = nome
+            break
+    if nome_raio is None:
+        print("ERRO: o arquivo não possui atributo de raio.")
+        sys.exit(1)
+    raios_celulas = malha.cell_data[nome_raio]
+
+    segmentos = []
+    raios = []
+    for celula in range(malha.n_cells):
+        ids = list(malha.get_cell(celula).point_ids)
+        for i in range(len(ids) - 1):
+            segmentos.append((ids[i], ids[i + 1]))
+            raios.append(raios_celulas[celula])
+
+    return pontos, segmentos, np.array(raios, dtype=float)
+
+
+# Construção dos cilindros
+def vetor_perpendicular(d):
+    if abs(d[0]) <= abs(d[1]) and abs(d[0]) <= abs(d[2]):
+        aux = np.array([1.0, 0.0, 0.0])
+    elif abs(d[1]) <= abs(d[2]):
+        aux = np.array([0.0, 1.0, 0.0])
+    else:
+        aux = np.array([0.0, 0.0, 1.0])
+    u = np.cross(aux, d)
+    return u / np.linalg.norm(u)
+
+
+def construir_cilindros(pontos, segmentos, raios, n_lados=N_LADOS):
+    minimo = pontos.min(axis=0)
+    maximo = pontos.max(axis=0)
+    diagonal = float(np.linalg.norm(maximo - minimo))
+    centro = (minimo + maximo) / 2.0
+    escala = FRACAO_RAIO_MAX * diagonal / float(raios.max())
+
+    vertices = []
+    triangulos = []
+    raio_tri = []
+    raio_vert = []
+
+    for vaso in range(len(segmentos)):
+        p1 = pontos[segmentos[vaso][0]]
+        p2 = pontos[segmentos[vaso][1]]
+        eixo = p2 - p1
+        comprimento = np.linalg.norm(eixo)
+        if comprimento < 1e-12:
+            continue
+        d = eixo / comprimento
+        u = vetor_perpendicular(d)
+        w = np.cross(d, u)
+        r = raios[vaso] * escala
+        raio_real = raios[vaso]
+
+        base = len(vertices)
+        for k in range(n_lados):
+            ang = 2.0 * np.pi * k / n_lados
+            direcao = np.cos(ang) * u + np.sin(ang) * w
+            vertices.append(p1 + r * direcao)
+            raio_vert.append(raio_real)
+        for k in range(n_lados):
+            ang = 2.0 * np.pi * k / n_lados
+            direcao = np.cos(ang) * u + np.sin(ang) * w
+            vertices.append(p2 + r * direcao)
+            raio_vert.append(raio_real)
+
+        for k in range(n_lados):
+            k2 = (k + 1) % n_lados
+            b0 = base + k
+            b1 = base + k2
+            t0 = base + n_lados + k
+            t1 = base + n_lados + k2
+            triangulos.append((b0, b1, t1))
+            triangulos.append((b0, t1, t0))
+            raio_tri.append(raio_real)
+            raio_tri.append(raio_real)
+
+        c_inf = len(vertices)
+        vertices.append(p1)
+        raio_vert.append(raio_real)
+        for k in range(n_lados):
+            ang = 2.0 * np.pi * k / n_lados
+            vertices.append(p1 + r * (np.cos(ang) * u + np.sin(ang) * w))
+            raio_vert.append(raio_real)
+        for k in range(n_lados):
+            k2 = (k + 1) % n_lados
+            triangulos.append((c_inf, c_inf + 1 + k2, c_inf + 1 + k))
+            raio_tri.append(raio_real)
+
+        c_sup = len(vertices)
+        vertices.append(p2)
+        raio_vert.append(raio_real)
+        for k in range(n_lados):
+            ang = 2.0 * np.pi * k / n_lados
+            vertices.append(p2 + r * (np.cos(ang) * u + np.sin(ang) * w))
+            raio_vert.append(raio_real)
+        for k in range(n_lados):
+            k2 = (k + 1) % n_lados
+            triangulos.append((c_sup, c_sup + 1 + k, c_sup + 1 + k2))
+            raio_tri.append(raio_real)
+
+    malha = {
+        "vertices": np.array(vertices),
+        "triangulos": np.array(triangulos, dtype=int),
+        "raio_tri": np.array(raio_tri),
+        "raio_vert": np.array(raio_vert),
+        "rmin": float(raios.min()),
+        "rmax": float(raios.max()),
+        "centro": centro,
+        "diagonal": diagonal,
+        "n_vasos": len(segmentos),
+    }
+    return malha
+
+
+# Cores
+def mapa_rgb(n=256):
+    t = np.linspace(0.0, 1.0, n)
+    vermelho = t
+    verde = np.full(n, 0.5)
+    azul = 1.0 - t
+    return ListedColormap(np.column_stack([vermelho, verde, azul]))
+
+
+def criar_plotter(n_colunas=1):
+    if n_colunas == 1:
+        tamanho = [1100, 800]
+    elif n_colunas == 2:
+        tamanho = [1500, 800]
+    else:
+        tamanho = [1920, 1000]
+    plotter = pv.Plotter(shape=(1, n_colunas), window_size=tamanho)
+    return plotter, tamanho
+
+
+def criar_polydata(malha):
+    n_tri = len(malha["triangulos"])
+    faces = np.hstack([np.full((n_tri, 1), 3), malha["triangulos"]]).ravel()
+    poly = pv.PolyData(malha["vertices"], faces)
+    poly.cell_data["raio"] = malha["raio_tri"]
+    return poly
+
+
+def desenhar_arvore(plotter, estado, primeira_vez=False):
+    plotter.subplot(0, 0)
+    kw = dict(name="Arvore_CCO", smooth_shading=True, show_edges=estado["arestas"])
+    if not primeira_vez:
+        kw["reset_camera"] = False
+
+    if estado["cor"]:
+        plotter.add_mesh(estado["poly"], scalars="raio", cmap=mapa_rgb(),
+                         clim=(estado["malha"]["rmin"], estado["malha"]["rmax"]),
+                         scalar_bar_args={"title": TITULO_BARRA, "fmt": "%.4f"}, **kw)
+    else:
+        try:
+            plotter.remove_scalar_bar(TITULO_BARRA)
+        except Exception:
+            pass
+        plotter.add_mesh(estado["poly"], color="firebrick", show_scalar_bar=False, **kw)
+    plotter.render()
+
+
+def botao_checkbox(plotter, rotulo, valor, callback, x, y):
+    plotter.subplot(0, 0)
+    plotter.add_checkbox_button_widget(callback, value=valor, position=(x, y),
+                                       size=28, color_on="green", color_off="grey")
+    plotter.add_text(rotulo, position=(x + 38, y + 5), font_size=7, name="rot_" + rotulo)
+
+
+def botao_radio(plotter, titulo, grupo, valor, acao, x, y):
+    plotter.subplot(0, 0)
+    plotter.add_radio_button_widget(callback=acao, radio_button_group=grupo, position=(x, y), value=valor, size=22)
+    plotter.add_text(titulo, position=(x + 32, y + 2), font_size=7, name="rot_" + titulo)
+
+
+
+def notificar_camera(estado):
+    if estado["ocupado"]:
+        return
+    estado["ocupado"] = True
+    for gancho in estado["ganchos"]:
+        gancho()
+    estado["ocupado"] = False
+
+
+def ir_para_vista(plotter, estado, nome):
+    plotter.subplot(0, 0)
+    
+    plotter.camera_position = nome
+    plotter.render()
+    notificar_camera(estado)
+
+
+def widgets_modulo1(plotter, estado, x0, y0):
+    y = y0
+
+    def ao_cor(valor):
+        estado["cor"] = bool(valor)
+        desenhar_arvore(plotter, estado)
+
+    def ao_arestas(valor):
+        estado["arestas"] = bool(valor)
+        desenhar_arvore(plotter, estado)
+
+    botao_checkbox(plotter, "Cor em função do raio", True, ao_cor, x0, y)
+    y -= 38
+    botao_checkbox(plotter, "Mostrar triângulos (arestas)", False, ao_arestas, x0, y)
+
+    # vistas predefinidas (radio)
+    y -= 70
+    plotter.add_text(
+            "Vistas",
+            position=(x0, y + 25),  
+            font_size=9,            
+            name="titulo_modulo1"
+        )
+    botao_radio(plotter, "Vista Frontal", "vista", True, lambda: ir_para_vista(plotter, estado, "yz"), x0, y)
+    y -= 38
+    botao_radio(plotter, "Vista Lateral", "vista", False, lambda: ir_para_vista(plotter, estado, "xz"), x0, y)
+    y -= 38
+    botao_radio(plotter, "Vista Superior", "vista", False, lambda: ir_para_vista(plotter, estado, "xy"), x0, y)
+
+
+def configurar_eventos_camera(plotter, estado):
+    def ao_terminar_interacao(obj, evento):
+        if estado["auto"]:
+            notificar_camera(estado)
+
+    try:
+        plotter.iren.add_observer("EndInteractionEvent", ao_terminar_interacao)
+    except Exception:
+        print("Aviso: atualização automática ao girar indisponível; use a tecla U.")
+
+    def atualizar_agora():
+        notificar_camera(estado)
+
+    def alternar_auto():
+        estado["auto"] = not estado["auto"]
+        print("Atualização automática ao girar a câmera:", "ligada" if estado["auto"] else "desligada")
+
+    plotter.add_key_event("u", atualizar_agora)
+    plotter.add_key_event("k", alternar_auto)
+
+
+def carregar_cena(plotter, caminho, tamanho_janela, x0=10, y0=500):
+    mesh = pv.read(caminho)
+
+    pontos, segmentos, raios = ler_modelo(caminho)
+    _, _, raio_min, raio_max = obter_raio(mesh)
+
+    malha = construir_cilindros(pontos, segmentos, raios)
+
+    print(f"MODELO CARREGADO: {Path(caminho).name}")
+    print(f"Número de pontos (vértices do CCO): {len(pontos)}")
+    print(f"Número de segmentos (vasos): {len(segmentos)}")
+    print(f"Raio mínimo: {raio_min:.7f} | Raio máximo: {raio_max:.7f}")
+    print(f"Malha 3D: {len(malha['vertices'])} vértices e {len(malha['triangulos'])} triângulos "
+          f"({N_LADOS} lados por cilindro)")
+
+    estado = {
+        "plotter": plotter, "caminho": caminho, "malha": malha,
+        "poly": criar_polydata(malha),
+        "cor": True, "arestas": False,
+        "ganchos": [], "auto": True, "ocupado": False,
+        "tamanho_janela": tamanho_janela,
+    }
+
+    desenhar_arvore(plotter, estado, primeira_vez=True)
+    plotter.subplot(0, 0)
+    plotter.add_text(f"{Path(caminho).name}\nvasos: {len(segmentos)} | triângulos: {len(malha['triangulos'])}\n"
+                     f"raio: [{malha['rmin']:.4f}, {malha['rmax']:.4f}]",
+                     position="upper_left", font_size=9, name="info_modulo1_2")
+    plotter.add_axes()
+
+    if np.ptp(pontos[:, 2]) < 1e-9 * max(malha["diagonal"], 1e-12):
+        plotter.view_xy()
+    else:
+        plotter.camera_position = "yz"
+
+    widgets_modulo1(plotter, estado, x0, y0)
+    configurar_eventos_camera(plotter, estado)
+    return estado
+
+
+def executar(caminho):
+    plotter, tamanho = criar_plotter()
+    carregar_cena(plotter, caminho, tamanho)
+    plotter.show()
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        caminho = sys.argv[1]
+    else:
+        caminho = PATH_FILE_MOD1_2
+    executar(caminho)

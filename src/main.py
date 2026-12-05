@@ -24,7 +24,7 @@ from modulos.modulo5 import aliasing_widgets
 import modulos.var_global
 
 
-def main(caminho):
+def executar(caminho):
     plotter = pv.Plotter(window_size=[1920, 1080])
     plotter.camera_position = 'yz'
 
@@ -53,4 +53,4 @@ if __name__ == "__main__":
     else:
         caminho = modulos.var_global.PATH_FILE_DEFAULT
 
-    main(caminho)
+    executar(caminho)

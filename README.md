@@ -1,6 +1,6 @@
-# TP1: Visualização de Árvores Arteriais (CCO)
+# TP1 & TP2: Visualização de Árvores Arteriais (CCO)
 
-Trabalho Prático 1 da disciplina de Computação Gráfica (BCC327). O objetivo deste projeto é a implementação modular de um pipeline gráfico para visualização e manipulação de modelos de árvores vasculares (formatos `.vtk`), com foco na representação geométrica manual, mapeamento de atributos, transformações e controlo de câmara.
+Trabalhos Práticos 1 e 2 da disciplina de Computação Gráfica (BCC327). O objetivo deste projeto é a implementação modular de um pipeline gráfico completo para visualização e manipulação de modelos de árvores vasculares (formatos `.vtk`), abrangendo desde a representação geométrica manual, mapeamento de atributos, rasterização e recorte (TP1), até a modelagem 3D manual de cilindros, remoção de superfícies escondidas e iluminação/sombreamento (TP2).
 
 ---
 
@@ -16,10 +16,9 @@ Trabalho Prático 1 da disciplina de Computação Gráfica (BCC327). O objetivo 
 
 ## Tecnologia Gráfica Utilizada
 * **Linguagem:** Python
-* **Biblioteca de Visualização/Renderização 3D:** PyVista (Arquivo **VTK** ), responsável pela janela, câmera, projeções, interação por mouse e widgets.
-* **Computação Numérica:** NumPy (para manipulação numérica).
-* **Manipulação de Cores:** Matplotlib (para visuzlização, mapa de cores, geração de figuras...).
-
+* **Biblioteca de Visualização/Renderização 3D:** PyVista (Arquivo **VTK**), responsável pela janela, câmera, projeções, interação por mouse e widgets.
+* **Computação Numérica:** NumPy (para manipulação numérica, álgebra linear e buffers de rasterização).
+* **Manipulação de Cores:** Matplotlib (para visualização, mapa de cores e geração de figuras).
 ---
 
 ## Dependências
@@ -48,8 +47,28 @@ pip install pyvista numpy matplotlib
 ## Execução
  
 Os comandos devem ser executados **a partir da pasta `src/`**, pois os caminhos dos dados são relativos a ela.
+
+### Execução Completa (Menu Interativo TP1 e TP2)
+
+```bash
+make   #ja executa e mostra o menu interativo
+``` 
+
+ou
+
+```bash
+
+cd src
+
+python3 integracao.py                                              # usa o modelo padrão
+
+python3 integracao.py ../data/dados_modelos3D/tree3D_Nterm016.vtk  # modelo informado
+
+```
  
-### Execução completa
+Obs: No menu interativo é possível escolher o arquivo .vtk a ser usado.
+
+### Execução pelo main (Modulo 1, 2, 3 e 5)
  
 ```bash
 cd src
@@ -57,27 +76,30 @@ python3 main.py                                              # usa o modelo padr
 python3 main.py ../data/dados_modelos3D/tree3D_Nterm016.vtk  # modelo informado
 ```
 
-### Execução indivídual (recomendado)
+### Execução indivídual
  
 ```bash
 cd src
+# Módulos TP1
 python3 modulos/modulo1.py ../data/dados_modelos2D/tree2D_Nterm032.vtk
 python3 modulos/modulo3.py ../data/dados_modelos2D/tree2D_Nterm032.vtk   # Gera uma imagem na pasta report/figures
 python3 modulos/modulo4.py ../data/dados_modelos2D/tree2D_Nterm032.vtk
 python3 modulos/modulo6.py ../data/dados_modelos2D/tree2D_Nterm032.vtk
-
-
-# Módulo 7 não usa arquivo .vtk (polígono de teste embutido no código)
-python3 modulos/modulo7.py
+python3 modulos/modulo7.py                                               # Não usa arquivo .vtk (polígono de teste embutido)
 
 # Módulo 2 e 5 são mostrados ao executar na main.
 
+# Módulos TP2
+
+python3 modulos/modulo1_2.py ../data/dados_modelos3D/tree3D_Nterm016.vtk
+python3 modulos/modulo2_2.py ../data/dados_modelos3D/tree3D_Nterm016.vtk
+python3 modulos/modulo3_2.py ../data/dados_modelos3D/tree3D_Nterm016.vtk
 
 ```
  
-O modelo padrão, definido em `main.py` (`PATH_FILE`), é `../data/dados_modelos3D/tree3D_Nterm016.vtk`.
+O modelo padrão, definido em `main.py` é `../data/dados_modelos3D/tree3D_Nterm016.vtk é definido em modulos/var_global.py` (`PATH_FILE_DEFAULT`).
 
-> Ao rodar um módulo isolado, passe sempre o caminho do `.vtk` como argumento. O caminho padrão embutido nos módulos usa `../../data/`, que só funciona se o comando for executado de dentro de `src/modulos/`.
+> Ao rodar um módulo isolado, passe sempre o caminho do `.vtk` como argumento caso não utilize o caminho padrão definido em `var_global.py`.
 
 ---
 
@@ -128,10 +150,36 @@ As posições abaixo foram definidas em pixels para a janela de 1920×1080 abert
  
 Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e raio mín./máx. (Módulo 1); nº de polígonos e pixels pintados (Módulo 4); e estatísticas do recorte (Módulo 6). No Módulo 7, o polígono original aparece em **cinza**, a janela em **preto** e a saída do Sutherland–Hodgman em **vermelho**.
 
+### Widgets da interface
+
+| Módulo | Widget | Função |
+| --- | --- | --- |
+| 1 (TP1) | Checkbox "Cor em função do raio" | Liga/desliga o mapa de cores por raio (azul = fino, vermelho = grosso) |
+| 1 (TP1) | Checkbox "Espessura em função do raio" | Liga/desliga a espessura do tubo proporcional ao raio |
+| 2 (TP1) | Radio "Projeção ortogonal" / "Projeção Paralela" | Alterna o tipo de projeção da câmera |
+| 2 (TP1) | Radio "Vista Frontal" / "Lateral" / "Superior" | Posiciona a câmera nos planos `yz`, `xz` e `xy` |
+| 4 (TP1) | Checkbox "Árvore rasterizada (Scanline)" | Mostra/esconde a imagem rasterizada ao lado da árvore |
+| 5 (TP1) | Radio "Sem Antialiasing" / "MSAA" / "FXAA" / "SSAA" | Seleciona a técnica de antialiasing |
+| 6 (TP1) | Checkbox "Usar Liang-Barsky" | Recorta com Liang–Barsky |
+| 6 (TP1) | Checkbox "Usar Cohen-Sutherland" | Recorta com Cohen–Sutherland (ligado por padrão) |
+| 6 (TP1) | Slider "Tamanho da janela de recorte" | Altera o tamanho da janela (10% a 120% da árvore) |
+| 7 (TP1) | Arrastar com o mouse (sem widget) | Move a janela de recorte (retângulo preto) sobre o polígono |
+| 1 (TP2) | Checkbox "Cor em função do raio" | Liga/desliga a coloração por raio nos cilindros 3D triangulados |
+| 1 (TP2) | Checkbox "Mostrar triângulos (arestas)" | Exibe/oculta a malha triangular (wireframe) dos cilindros |
+| 1 (TP2) | Radio "Vista Frontal" / "Lateral" / "Superior" | Posiciona a câmera nos planos `yz`, `xz` e `xy` |
+| 2 (TP2) | Checkbox "Back-Face Culling (N.V > 0)" | Ativa/desativa o descarte de faces traseiras na rasterização |
+| 2 (TP2) | Checkbox "Z-Buffer (teste de profundidade)" | Ativa/desativa o teste de profundidade pixel a pixel |
+| 2 (TP2) | Checkbox "Algoritmo do Pintor (ordena z)" | Ativa/desativa a ordenação dos triângulos por profundidade média |
+| 3 (TP2) | *A preencher* | *A preencher* |
+
+Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e raio mín./máx. (Módulo 1); nº de polígonos e pixels pintados (Módulo 4); estatísticas do recorte (Módulo 6); e no Módulo 2 (TP2), o painel direito exibe a imagem rasterizada em software acompanhada das métricas em tempo real (total de triângulos, descartados por back-face, rasterizados, fragmentos, gravados, rejeitados pelo Z-Buffer e tempo de execução).
+
 ---
  
 ## Roteiro Mínimo de Teste
- 
+
+### TP1
+
 1. **Módulo 1:** execute `python3 main.py`. No terminal, confira o número de pontos, segmentos e o raio mínimo/máximo. Na janela, desligue e ligue os dois checkboxes (cor e espessura) e observe as quatro combinações.
 2. **Módulo 2:** clique nas três vistas (frontal, lateral, superior) e alterne a projeção. Gire e dê zoom com o mouse e compare perspectiva × paralela.
 3. **Módulo 3:** execute o comando do Módulo 3 da seção *Execução* e confira o arquivo `rasterizacao_linhas.png`, gerado na pasta report/figures. Ele mostra, para 20 segmentos da árvore, os pixels do Bresenham (quadrados), os pixels do DDA (círculos) e a reta ideal (tracejada).
@@ -139,6 +187,15 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 5. **Módulo 5:** alterne entre "Sem Antialiasing", MSAA, FXAA e SSAA e compare o serrilhado nas bordas dos tubos (use zoom).
 6. **Módulo 6:** aproxime-se do modelo 2D (`tree2D_*.vtk`) para ver melhor. Veja a janela laranja, os trechos mantidos (verde) e descartados (vermelho). Alterne entre Cohen–Sutherland e Liang–Barsky, mude o tamanho da janela pelo slider e compare os contadores de interseções e divisões.
 7. **Módulo 7:** execute `python3 modulos/modulo7.py`. Arraste a janela preta com o botão esquerdo: parcialmente sobre o polígono, a saída vermelha acompanha a região recortada; com a janela contendo todo o polígono, a saída coincide com ele; com a janela totalmente fora, nada é desenhado.
+
+### TP2
+
+8. **Módulo 1 (TP2):** execute `python3 modulos/modulo1_2.py` (ou opção 6 em `integracao.py`). Ative o checkbox "Mostrar triângulos (arestas)" para inspecionar a triangulação manual dos cilindros de 8 lados e alterne entre as vistas predefinidas.
+9. **Módulo 2 (TP2):** execute `python3 modulos/modulo2_2.py` (ou opção 7 em `integracao.py`). Gire a árvore à esquerda e observe a atualização do rasterizador à direita. Teste as combinações dos checkboxes:
+   * Desligue **Z-Buffer** e **Algoritmo do Pintor** para observar problemas de oclusão (triângulos distantes sobrepondo os próximos);
+   * Ligue apenas o **Algoritmo do Pintor** ou o **Z-Buffer** e compare os resultados visuais, os contadores de fragmentos rejeitados e o tempo de renderização;
+   * Alterne o **Back-Face Culling** e confira a redução pela metade nos triângulos enviados para rasterização.
+10. **Módulo 3 (TP2):** *A preencher após a implementação do `modulo3_2.py`.*
 
 ---
 
@@ -153,6 +210,9 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 | 4 | **Scanline Fill** completo (Edge Table, Active Edge Table, regra par-ímpar); construção do retângulo de cada vaso a partir de direção e normal; transformação mundo → pixel; rotação do modelo em torno do centro; buffer de pixels N×N×3 |
 | 6 | **Cohen–Sutherland** (códigos de região, aceitação/rejeição, interseções); **Liang–Barsky** (parâmetros `p`, `q`, `t_entrada`, `t_saida`); interpolação de `z` para modelos 3D; contadores de interseções/divisões|
 | 7 | **Sutherland–Hodgman** (teste de semiplano por borda, interseção por parametrização, passo por borda e encadeamento das 4 bordas na ordem baixo, direita, topo, esquerda, com histórico por etapa); polígono convexo de teste de 7 vértices; conversão tela → mundo e arraste da janela com eventos de mouse |
+| 1 (TP2) | Construção geométrica manual de malhas 3D trianguladas (cilindros fechados de 8 lados com base ortonormal `u, w, d` e tampas superior/inferior); mapeamento de atributos por vértice e por triângulo; gerenciamento de câmera e eventos de interação |
+| 2 (TP2) | Pipeline completo de rasterização em software: transformação de câmera, **Back-Face Culling** ($N \cdot V > 0$) com verificação de área assinada 2D, **Algoritmo do Pintor** (ordenação por profundidade média), **Z-Buffer** com interpolação baricêntrica de profundidade E sombreamento
+| 3 (TP2) | *A preencher* |
  
 ### Realizado com auxílio de bibliotecas
  
@@ -193,8 +253,10 @@ BCC327-TP1/
     	├── modulos            		# Pasta com os modulos implementados
     		├── modulo1.py        	# Implementação do Módulo 1
     		├── modulo2.py         	# Implementação do Módulo 2
-    		├── ...                	# Demais módulos implementados
-			└── modulo7.py			# Implementação do Módulo 7
+    		├── ...                	# Demais módulos implementados do TP1 
+			├── modulo7.py          # Implementação do Módulo 7
+			├── modulo1_2.py        # Implementação do Módulo 1 do TP 2
+			└── ...					# Demais módulos implementados do TP 2
 ```
 
 ## Fluxo de Trabalho (Git)
