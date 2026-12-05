@@ -41,7 +41,7 @@ POSICAO_Y_BOTAO_ALGORITMO = 210
 POSICAO_Y_BOTAO_RECORTE = 252
 POSICAO_SLIDER = ((0.62, 0.20), (0.97, 0.20))
 
-
+pasta = Path(__file__).resolve().parents[2] / "report" / "figures"
 
 # Parte 1: algoritmos de recorte
 def somar(contadores, nome):
@@ -487,15 +487,7 @@ def salvar_figura_comparacao(segmentos, janela, caminho_saida, titulo):
     print(f"Figura salva em: {caminho_saida}")
 
 
-
-if __name__ == "__main__":
-    pasta = Path(__file__).resolve().parents[2] / "report" / "figures"
-
-    if len(sys.argv) > 1:
-        caminho = sys.argv[1]
-    else:
-        caminho = PATH_FILE_MOD6
-
+def executar(caminho):
     malha = pv.read(caminho)
     segmentos_arvore = obter_segmentos(malha)
     janela_figura = calcular_janela(malha.bounds[0:4], TAMANHO_INICIAL_JANELA)
@@ -508,3 +500,13 @@ if __name__ == "__main__":
     clipping_line_region(p, {"mesh": malha})
     p.view_xy()
     p.show()
+
+
+if __name__ == "__main__":
+
+    if len(sys.argv) > 1:
+        caminho = sys.argv[1]
+    else:
+        caminho = PATH_FILE_MOD6
+
+    executar(caminho)

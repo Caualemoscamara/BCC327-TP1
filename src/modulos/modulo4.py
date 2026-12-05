@@ -372,7 +372,13 @@ def salvar_png(imagem, caminho):
     print(f"[Módulo 4] Figura salva em: {caminho}")
 
 
-
+def executar(caminho):
+    malha = pv.read(caminho)
+    p = pv.Plotter()
+    p.add_mesh(malha, color="firebrick", line_width=2)   
+    rasterizacao_poligono(p, {"mesh": malha})
+    p.view_xy()
+    p.show()
 
 
 if __name__ == "__main__":
@@ -382,9 +388,4 @@ if __name__ == "__main__":
     else:
         caminho = PATH_FILE_MOD4
 
-    malha = pv.read(caminho)
-    p = pv.Plotter()
-    p.add_mesh(malha, color="firebrick", line_width=2)   
-    rasterizacao_poligono(p, {"mesh": malha})
-    p.view_xy()
-    p.show()
+    executar(caminho)
