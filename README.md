@@ -235,14 +235,24 @@ BCC327-TP1/
     ├── dados_modelos3D                  	
 ├── demo/
 ├── presentation/					# Pasta com os arquivos referente a apresentação.
-	├── apresentacao.tex			# Arquivo com o código com a Apresentação (.tex)
-	├── apresentacao.pdf			# Arquivo em PDF com a apresentação
-	├── figures						# Figuras usadas na apresentação
+	├── Apresentacao_TP1/				# Pasta com os arquivos da apresentação 1
+		├── apresentacao.tex			# Arquivo com o código com a Apresentação (.tex)
+		├── apresentacao.pdf			# Arquivo em PDF com a apresentação
+		├── figures						# Figuras usadas na apresentação
+	├── Apresentacao_TP2/				# Pasta com os arquivos da apresentação 2
+		├── apresentacao.tex			# Arquivo com o código com a Apresentação (.tex)
+		├── apresentacao.pdf			# Arquivo em PDF com a apresentação
+		├── figures						# Figuras usadas na apresentação
 ├── report/							# Pasta com as imagens e o Relatório .tex e .pdf
-	├── relatorio					# Pasta com os arquivos referentes ao relatório
-		├── relatorio.tex			# Arquivo com o código com o relatório (.tex)
-		├── relatorio.pdf			# Arquivo em PDF com o relatório.
-		├── figures					# Pasta com as figuras do relatório.
+	├── relatorios
+		├── Relatorio_TP1					# Pasta com os arquivos referentes ao relatório 1
+			├── relatorio.tex			# Arquivos com os códigos do o relatório (todos os arquivos .tex)
+			├── relatorio.pdf			# Arquivo em PDF com o relatório.
+			├── figures					# Pasta com as figuras do relatório.
+		├── Relatorio_TP2					# Pasta com os arquivos referentes ao relatório 2
+			├── relatorio.tex			# Arquivo com o código com o relatório (.tex)
+			├── relatorio.pdf			# Arquivo em PDF com o relatório.
+			├── figures					# Pasta com as figuras do relatório.	
 	├── figures						# Pasta com as figuras geradas.              	
 └── src/
     	├── main.py						
