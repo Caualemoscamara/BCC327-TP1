@@ -156,6 +156,8 @@ Cada arquivo é um `PolyData` com pontos, conectividade dos segmentos (linhas) e
 | 2 (TP2) | Checkbox "Algoritmo do Pintor (ordena z)" | Ativa/desativa a ordenação dos triângulos por profundidade média |
 | 3 (TP2) | Checkbox "Cor em função do raio" | Liga/desliga a coloração por raio nos cilindros 3D triangulados |
 | 3 (TP2) | Radio "Flat" / "Gouraud" / "Phong" | Altera o modelo de sombreamento utilizado |
+| 3 (TP2) | Radio "Camera" / "Scene" | Altera a forma de luz (Segue a camera ou ponto fixo na cena)
+| 3 (TP2) | Slider "Pos" / "Focal" | Altera a posiçao da camera de cena e o foco dela
 
 Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e raio mín./máx. (Módulo 1); nº de polígonos e pixels pintados (Módulo 4); estatísticas do recorte (Módulo 6); e no Módulo 2 (TP2), o painel direito exibe a imagem rasterizada em software acompanhada das métricas em tempo real (total de triângulos, descartados por back-face, rasterizados, fragmentos, gravados, rejeitados pelo Z-Buffer e tempo de execução).
 
@@ -184,6 +186,10 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 	* **Flat**
 	* **Gouraud**
 	* **Phong** 
+	Observe, também, a diferença que a fonte de luz provoca na iluminação e sombreamento. Altere entre o tipo de luz e posição/foco da luz pontual:
+	* **Camera Light**
+	* **Scene Light**
+
 
 ---
 
