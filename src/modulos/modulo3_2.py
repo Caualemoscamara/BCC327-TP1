@@ -257,7 +257,7 @@ def configurar_eventos_camera(plotter, estado):
     plotter.add_key_event("k", alternar_auto)
 
 
-def carregar_cena(plotter, caminho, tamanho_janela, x0=10, y0=500):
+def carregar_cena(plotter, caminho, tamanho_janela, x0=10, y0=700):
     mesh = pv.read(caminho)
 
     pontos, segmentos, raios = ler_modelo(caminho)
@@ -300,14 +300,28 @@ def carregar_cena(plotter, caminho, tamanho_janela, x0=10, y0=500):
 def add_luz(plotter):
     plotter.remove_all_lights()
 
-    luz = pv.Light(
+    luz_camera = pv.Light(
         position=(0.25,0.25,1),
         focal_point=(0, 0, 0),
         color="white",
         light_type = "camera light",
     )
-    luz.intensity= 1.2
-    plotter.add_light(luz)
+    luz_camera.intensity= 1.2
+
+
+    pos = [5.0, 5.0, 5.0]
+    focal = [0.0, 0.0, 0.0]
+
+    luz_local = pv.Light(
+        position=pos,
+        focal_point=focal,
+        color = "white",
+        light_type= "scene light"
+    )
+
+    plotter.add_light(luz_camera)
+    plotter.add_light(luz_local)
+    luz_local.switch_off()
 
     def sombreamento(modo): 
         for ator in plotter.actors.values():
@@ -337,6 +351,79 @@ def add_luz(plotter):
             position=(800.0, 200.0 + i * 35.0),
             size = 25,
             border_size = 4,
+        )
+
+    def switch_light(value):
+        if value:
+            luz_local.switch_off()
+            luz_camera.switch_on()
+        else:
+            luz_camera.switch_off()
+            luz_local.switch_on()
+        return
+
+    plotter.add_radio_button_widget(
+        callback= lambda: switch_light(True),
+        radio_button_group = "luzes",
+        value = True,
+        title = "Camera",
+        position = (800, 700),
+        size = 25,
+        border_size = 4,
+    )
+
+    plotter.add_radio_button_widget(
+        callback= lambda: switch_light(False),
+        radio_button_group = "luzes",
+        value = False,
+        title = "Scene",
+        position = (800, 700 - 35),
+        size = 25,
+        border_size = 4,
+    )
+
+    def atualiza_pos(eixo):
+        def callback(valor):
+            pos[eixo] = valor
+            luz_local.position = tuple(pos)
+        return callback
+
+    def atualiza_focal(eixo):
+        def callback(valor):
+            focal[eixo] = valor
+            luz_local.focal_point = tuple(focal)
+        return callback
+
+    eixos = ["X", "Y", "Z"]
+
+    for i, eixo in enumerate(eixos):
+        y_pos = 0.80 - (i * 0.08)
+        plotter.add_slider_widget(
+            callback=atualiza_pos(i),
+            rng = [-10.0, 10.0],
+            value = pos[i],
+            title=f"Pos {eixo}",
+            pointa=(0.02, y_pos),
+            pointb=(0.25, y_pos),
+            tube_width = 0.005,
+            title_height= 0.02,
+            slider_width= 0.02,
+            style="modern",
+        )
+
+    for i, eixo in enumerate(eixos):
+        y_pos = 0.45 - (i * 0.08)
+        plotter.add_slider_widget(
+            callback=atualiza_focal(i),
+            rng = [-5.0, 5.0],
+            value = focal[i],
+            title=f"Focal {eixo}",
+            pointa=(0.02, y_pos),
+            pointb=(0.25, y_pos),
+            tube_width = 0.005,
+            title_height= 0.02,
+            slider_width= 0.02,
+            style="modern",
         )
 
 def executar(caminho):
