@@ -1,0 +1,533 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------
+% APRESENTAÇÃO DO TP2 - COMPUTAÇÃO GRÁFICA / CCO
+% Universidade Federal de Ouro Preto - DECOM
+% Baseada em template_apresentacao_beamer.tex
+% ---------------------------------------------------------
+
+% --- PACOTES PRINCIPAIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{tikz}
+\graphicspath{{figures/}}
+
+% --- CORES INSTITUCIONAIS / ESTILO ---
+\definecolor{ufopred}{RGB}{140,29,36}
+\definecolor{deepnavy}{RGB}{20,35,60}
+\definecolor{lightgray}{RGB}{245,247,250}
+\definecolor{darkslate}{RGB}{30,40,50}
+\definecolor{softblue}{RGB}{230,238,247}
+
+% --- TEMA BEAMER ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=ufopred}
+\setbeamercolor{frametitle}{fg=white,bg=ufopred}
+\setbeamercolor{title}{fg=white,bg=ufopred}
+\setbeamercolor{block title}{fg=white,bg=deepnavy}
+\setbeamercolor{block body}{fg=black,bg=lightgray}
+\setbeamercolor{alerted text}{fg=ufopred}
+
+% --- RODAPÉ PERSONALIZADO ---
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.72\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=1.5ex]{author in head/foot}%
+      \textcolor{darkslate}{\insertshorttitle}
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.28\paperwidth,ht=2.6ex,dp=1.1ex,rightskip=1.5ex plus1fil]{date in head/foot}%
+      \hfill \textcolor{darkslate}{\insertframenumber/\inserttotalframenumber}
+    \end{beamercolorbox}%
+  }%
+}
+
+% --- CONFIGURAÇÃO DE CÓDIGO ---
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{ufopred}\bfseries,
+  commentstyle=\color{darkslate},
+  stringstyle=\color{deepnavy},
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{lightgray},
+  breaklines=true
+}
+
+% --- COMANDOS ÚTEIS ---
+\newcommand{\checkitem}{\textcolor{ufopred}{$\blacktriangleright$}}
+
+% ---------------------------------------------------------
+% DADOS DA APRESENTAÇÃO
+% ---------------------------------------------------------
+\title[TP2 -- Visibilidade e Iluminação CCO]{Visibilidade e Iluminação em Árvores Arteriais CCO}
+\subtitle{TP2 -- Visualização 3D Avançada de Árvores Geradas pelo Método CCO}
+\author[Câmara, Totô, Menegassi]{Cauã Lemos Câmara \and César Augusto Tiago Totô \and Roberto Antonino Menegassi Filho}
+\institute[UFOP]{Departamento de Computação (DECOM)\\Universidade Federal de Ouro Preto (UFOP)}
+\date{Dezembro de 2026}
+
+% ---------------------------------------------------------
+\begin{document}
+
+% ---------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Roteiro da Apresentação}
+\tableofcontents
+\end{frame}
+
+% =========================================================
+\section{Contexto e Objetivos}
+% =========================================================
+
+% ---------------------------------------------------------
+\begin{frame}{Do TP1 ao TP2}
+\begin{block}{Ideia central}
+O TP1 construiu o visualizador CCO (leitura, rasterização, recorte). O TP2 o leva para o 3D: \alert{quais superfícies são visíveis} e \alert{como a luz define a cor}.
+\end{block}
+
+\vspace{0.25cm}
+\small
+\begin{tabularx}{\textwidth}{p{0.18\textwidth} X X}
+\toprule
+ & \textbf{TP1} & \textbf{TP2}\\
+\midrule
+\textbf{Geometria} & Tubos do filtro \texttt{tube} (PyVista) & Malha de cilindros triangulados \alert{feita pelo grupo}\\
+\textbf{Visibilidade} & Teste de profundidade do VTK & Culling, Z-Buffer e Pintor \alert{em software}, com contadores\\
+\textbf{Iluminação} & Padrão do VTK, sem controle & Luz configurada; \emph{Flat}, Gouraud e Phong\\
+\textbf{Integração} & Módulos isolados e \texttt{main.py} & Menu único em \texttt{integracao.py}\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Objetivos e Escopo do TP2}
+\begin{itemize}
+  \item Representar a árvore por geometria 3D adequada à luz e à visibilidade.
+  \item Demonstrar e comparar \alert{Back-Face Culling}, \alert{Z-Buffer} e \alert{Algoritmo do Pintor}.
+  \item Demonstrar uma fonte de luz e modelos de sombreamento.
+  \item Separar o que é do grupo do que é da biblioteca.
+\end{itemize}
+
+\vspace{0.3cm}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{block}{Implementado}
+Módulos obrigatórios 1, 2 e 3 (geometria, visibilidade, iluminação).
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Não implementado}
+Opcionais: transparência, textura, \emph{ray casting} e \emph{ray tracing}.
+\end{block}
+\end{columns}
+\end{frame}
+
+% =========================================================
+\section{Dados e Metodologia}
+% =========================================================
+
+% ---------------------------------------------------------
+\begin{frame}{Dados Utilizados}
+\begin{columns}[c]
+\column{0.56\textwidth}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & \texttt{Nterm016} & \texttt{Nterm064}\\
+\midrule
+Pontos (CCO) & 32 & 128\\
+Vasos & 31 & 127\\
+Vértices da malha & 1054 & 4318\\
+Triângulos & 992 & 4064\\
+Raio mín. & 0,2261 & 0,2052\\
+Raio máx. & 0,6870 & 1,0178\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3cm}
+\normalsize
+Modelos 3D \texttt{.vtk} do professor: pontos, segmentos e atributo \texttt{raio}.
+
+\column{0.38\textwidth}
+\centering
+\includegraphics[height=0.62\textheight]{arvore_cor.png}\\[-0.1cm]
+{\scriptsize Cor pelo raio (azul: fino; laranja: grosso)}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Tecnologias e Divisão de Responsabilidades}
+\small
+Python 3.10 $\cdot$ PyVista/VTK $\cdot$ NumPy $\cdot$ Matplotlib
+
+\vspace{0.2cm}
+\begin{columns}[t]
+\column{0.49\textwidth}
+\begin{block}{Implementado pelo grupo}
+\begin{itemize}
+  \item Malha de cilindros e escala do raio
+  \item Câmera, projeção e rasterizador de software
+  \item Back-Face Culling, Pintor e Z-Buffer
+  \item Cor difusa por triângulo e contadores
+  \item Configuração da luz e do material
+\end{itemize}
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{Feito pela biblioteca}
+\begin{itemize}
+  \item Leitura do VTK, janela, \emph{widgets}
+  \item Câmera interativa (rotação, zoom)
+  \item Painel 3D com teste de profundidade do VTK
+  \item \alert{Cálculo de \emph{Flat}/Gouraud/Phong}
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Fluxo do Rasterizador de Software}
+\centering
+\begin{tikzpicture}[
+  caixa/.style={draw=deepnavy, rounded corners, fill=softblue, align=center, minimum width=3.6cm, minimum height=0.95cm, font=\small},
+  lib/.style={caixa, fill=lightgray, draw=darkslate},
+  seta/.style={->, thick, ufopred}]
+\node[lib]   (vtk)  at (0,0)    {Leitura VTK\\{\scriptsize\texttt{pyvista.read}}};
+\node[caixa] (mal)  at (4.9,0)  {Malha de cilindros\\{\scriptsize 34 vért. / 32 tri. por vaso}};
+\node[caixa] (cam)  at (9.8,0)  {Câmera e projeção\\{\scriptsize lida da câmera do VTK}};
+\node[caixa] (cul)  at (9.8,-1.9) {Back-Face Culling\\{\scriptsize $\mathbf N\cdot\mathbf V>0$}};
+\node[caixa] (zb)   at (4.9,-1.9) {Pintor / Z-Buffer\\{\scriptsize ordenação ou teste por pixel}};
+\node[caixa] (img)  at (0,-1.9) {Imagem + contadores\\{\scriptsize painel direito}};
+\draw[seta] (vtk) -- (mal);
+\draw[seta] (mal) -- (cam);
+\draw[seta] (cam) -- (cul);
+\draw[seta] (cul) -- (zb);
+\draw[seta] (zb) -- (img);
+\end{tikzpicture}
+
+\vspace{0.3cm}
+\small
+{\color{deepnavy}\rule{0.4cm}{0.2cm}} grupo \qquad {\color{darkslate!40}\rule{0.4cm}{0.2cm}} biblioteca
+
+\vspace{0.1cm}
+Cada técnica liga e desliga de forma independente; a imagem é recalculada a cada interação.
+\end{frame}
+
+% =========================================================
+\section{Implementação}
+% =========================================================
+
+% ---------------------------------------------------------
+\begin{frame}{Geometria: Cilindros Triangulados}
+\begin{columns}[c]
+\column{0.50\textwidth}
+\begin{itemize}
+  \item Cada vaso vira um cilindro de \alert{8 lados} com tampas:\\[0.1cm]
+  \hspace{0.3cm}16 + 8 + 8 = \alert{32 triângulos}
+  \item Base ortonormal $(\mathbf u,\mathbf w,\mathbf d)$ ao longo do eixo:
+\end{itemize}
+\[
+\mathbf v_k=\mathbf p+r\left(\cos\theta_k\,\mathbf u+\sin\theta_k\,\mathbf w\right)
+\]
+\begin{itemize}
+  \item Normais apontando para fora (condição do culling)
+  \item Raio visual $r_{vis}=\kappa\,r$, com o maior vaso $=1{,}5\%$ da diagonal
+\end{itemize}
+
+\column{0.46\textwidth}
+\centering
+\includegraphics[width=\textwidth]{malha_arestas.png}\\[-0.1cm]
+{\scriptsize Arestas dos triângulos (raiz e bifurcação)}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Câmera e Projeção}
+Do mundo para a imagem, com a base da câmera $(\mathbf s,\mathbf u_c,\mathbf f)$:
+\[
+x_e=(\mathbf P-\mathbf O)\!\cdot\!\mathbf s,\quad y_e=(\mathbf P-\mathbf O)\!\cdot\!\mathbf u_c,\quad z_e=(\mathbf P-\mathbf O)\!\cdot\!\mathbf f
+\]
+\[
+p_x=\frac{N}{2}\left(\frac{x_e}{z_e\tan(\varphi/2)}+1\right)\quad\text{(perspectiva)}
+\]
+
+\vspace{0.1cm}
+\begin{itemize}
+  \item Projeção paralela: o divisor vira uma constante.
+  \item $z_e$ é guardado para os testes de profundidade.
+  \item Vistas frontal, lateral e superior; rotação e zoom pelo mouse.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Back-Face Culling}
+\begin{columns}[c]
+\column{0.46\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.15]
+  \draw[fill=softblue, draw=deepnavy, thick]
+    (0:1.2)--(45:1.2)--(90:1.2)--(135:1.2)--(180:1.2)--(225:1.2)--(270:1.2)--(315:1.2)--cycle;
+  \foreach \a/\c in {22.5/ufopred,67.5/ufopred,112.5/green!50!black,157.5/green!50!black,
+                     202.5/green!50!black,247.5/green!50!black,292.5/ufopred,337.5/ufopred}{
+    \draw[->, thick, \c] ({1.11*cos(\a)},{1.11*sin(\a)}) -- ({1.75*cos(\a)},{1.75*sin(\a)});
+  }
+  \draw[->, very thick, deepnavy] (-1.2,-2.25) -- (-2.9,-2.25) node[left]{$\mathbf V$};
+  \node[font=\scriptsize] at (0,0) {seção};
+\end{tikzpicture}
+\\[0.05cm]
+{\scriptsize \textcolor{green!50!black}{verde}: mantida \quad \textcolor{ufopred}{vermelho}: descartada}
+
+\column{0.52\textwidth}
+\begin{itemize}
+  \item Normal da face: $\mathbf N=(\mathbf v_1-\mathbf v_0)\times(\mathbf v_2-\mathbf v_0)$
+  \item Frontal se $\mathbf N\cdot\mathbf V>0$
+  \item $\mathbf V=\mathbf O-\mathbf c$ (perspectiva) ou $-\mathbf f$ (paralela)
+  \item Conferido com o sinal da área 2D do triângulo projetado: \alert{0 divergências}
+  \item Vale só para sólidos fechados
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Z-Buffer e Algoritmo do Pintor}
+\begin{columns}[t]
+\column{0.49\textwidth}
+\begin{block}{Z-Buffer (por pixel)}
+\small
+\begin{itemize}
+  \item Coordenadas baricêntricas $(\alpha,\beta,\gamma)$ no centro do pixel
+  \item Profundidade em perspectiva:
+\end{itemize}
+\[
+\frac{1}{z}=\frac{\alpha}{z_0}+\frac{\beta}{z_1}+\frac{\gamma}{z_2}
+\]
+\begin{itemize}
+  \item Grava a cor só se $z<z_{buf}$
+\end{itemize}
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{Pintor (por triângulo)}
+\small
+\begin{itemize}
+  \item Ordena do mais distante ao mais próximo, por $z_e$ médio
+  \item Desenha em ordem, sem buffer de profundidade
+  \item Aproximado: falha com interpenetração
+  \item Útil quando a ordem de desenho importa (transparência)
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Por que as Técnicas se Complementam}
+\small
+\begin{tabularx}{\textwidth}{p{0.2\textwidth} p{0.14\textwidth} X X}
+\toprule
+\textbf{Técnica} & \textbf{Atua em} & \textbf{Resolve} & \textbf{Limite}\\
+\midrule
+Culling & face & Descarta faces traseiras de sólidos fechados, antes da rasterização & Não resolve oclusão entre vasos\\
+Z-Buffer & pixel & Visibilidade exata, qualquer geometria & Memória e teste por fragmento\\
+Pintor & triângulo & Controla a ordem de desenho & Interseções e ciclos\\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.4cm}
+\begin{block}{Na prática}
+Culling \alert{reduz} o trabalho; Z-Buffer \alert{garante} a correção.
+\end{block}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Iluminação e Sombreamento}
+\begin{block}{Modelo de Phong}
+\[
+I=k_aI_a+k_dI_l\max(0,\mathbf N\!\cdot\!\mathbf L)+k_sI_l\max(0,\mathbf R\!\cdot\!\mathbf V)^{m}
+\]
+\end{block}
+
+\vspace{0.15cm}
+\begin{columns}[t]
+\column{0.50\textwidth}
+\small
+\textbf{Configuração (módulo 3)}
+\begin{itemize}
+  \item Uma luz branca presa ao observador, intensidade 1,2
+  \item $k_a=0{,}1$, $k_d=0{,}4$, $k_s=1{,}0$, $m=128$
+  \item Botões: \emph{Flat}, Gouraud, Phong
+\end{itemize}
+\column{0.46\textwidth}
+\small
+\textbf{Onde a luz é calculada}
+\begin{itemize}
+  \item \emph{Flat}: por triângulo
+  \item Gouraud: por vértice, cor interpolada
+  \item Phong: por fragmento, normal interpolada
+\end{itemize}
+\end{columns}
+
+\vspace{0.1cm}
+\scriptsize O cálculo é feito pelo VTK; o grupo configura luz, material e interface.
+\end{frame}
+
+% =========================================================
+\section{Resultados}
+% =========================================================
+
+% ---------------------------------------------------------
+\begin{frame}{Visibilidade: com e sem as Técnicas}
+\centering
+\includegraphics[width=0.97\textwidth]{visib_zoom.png}
+
+\vspace{-0.1cm}
+\small
+Sem as técnicas, faces traseiras e vasos distantes sobrescrevem o que está na frente.\\
+{\scriptsize Rasterizador do módulo 2 sobre \texttt{tree3D\_Nterm064} (câmera sintética, recorte da imagem).}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Métricas do Rasterizador}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\scriptsize
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{Triâng.} & \textbf{Fragm.} & \textbf{Rejeit. Z}\\
+\midrule
+Sem culling, sem Z & 4064 & 36\,206 & 0\\
+Sem culling, com Z & 4064 & 36\,206 & 18\,259\\
+Culling + Z-Buffer & 2006 & 18\,103 & 2697\\
+Culling + Pintor & 2006 & 18\,103 & 0\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.1cm}
+{\tiny \texttt{tree3D\_Nterm064}, perspectiva, $400\times400$ px.}
+
+\column{0.40\textwidth}
+\small
+\begin{itemize}
+  \item Culling descartou \alert{50,6\%} dos triângulos (2058 de 4064)
+  \item Fragmentos caíram \alert{à metade}
+  \item Z-Buffer ainda rejeitou 2697: oclusão \alert{entre vasos}
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Pintor $\times$ Z-Buffer}
+\centering
+\includegraphics[width=0.62\textwidth]{diff_visib.png}
+
+\vspace{0.1cm}
+\small
+Pixels em preto: cor diferente entre as duas imagens.
+
+\begin{itemize}
+  \item Pintor difere do Z-Buffer em \alert{239 de 14\,281} pixels (1,7\%)
+  \item Causa: cilindros se interpenetram nas bifurcações
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Sombreamento: \emph{Flat} $\times$ Phong}
+\begin{columns}[c]
+\column{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{shade_flat_zoom.png}\\[-0.05cm]
+{\small \emph{Flat}: facetas visíveis}
+\column{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{shade_phong_zoom.png}\\[-0.05cm]
+{\small Phong: superfície suave e brilho especular}
+\end{columns}
+
+\vspace{0.2cm}
+\begin{alertblock}{Achado}
+\small Gouraud e Phong geraram imagens \alert{idênticas pixel a pixel}: o VTK calcula a luz por fragmento nos dois modos.
+\end{alertblock}
+\end{frame}
+
+% =========================================================
+\section{Discussão e Conclusão}
+% =========================================================
+
+% ---------------------------------------------------------
+\begin{frame}{Limitações e Trabalhos Futuros}
+\begin{itemize}
+  \item \textbf{Desempenho}: laços em Python; recálculo de décimos de segundo a cerca de 1 s \\
+  \hspace{0.3cm}$\rightarrow$ vetorizar com NumPy
+  \item \textbf{Câmera próxima}: triângulos atrás da câmera são descartados, não recortados
+  \item \textbf{Gouraud real}: não distinguido do Phong no VTK \\
+  \hspace{0.3cm}$\rightarrow$ implementar no rasterizador (cor por vértice, interpolação baricêntrica)
+  \item \textbf{Luz} fixa ao observador, sem controle de posição ou intensidade
+  \item \textbf{Opcionais} não desenvolvidos: transparência, textura, \emph{ray casting}
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Conclusões}
+\begin{itemize}
+  \item Geometria própria: cilindros triangulados, base para visibilidade e luz.
+  \item Rasterizador em software com culling, Z-Buffer e Pintor: as técnicas \alert{se complementam}.
+  \item Sombreamento: \emph{Flat} (facetas) $\times$ suave com realce especular.
+  \item Objetivos obrigatórios cumpridos; opcionais ficaram como trabalho futuro.
+\end{itemize}
+
+\vspace{0.25cm}
+\begin{block}{Mensagem final}
+Entender cada etapa do \emph{pipeline} em código próprio mostrou o que a biblioteca faz por baixo: quais faces descarta, como decide a visibilidade e onde calcula a luz.
+\end{block}
+\end{frame}
+
+% ---------------------------------------------------------
+\begin{frame}{Referências}
+\scriptsize
+\begin{thebibliography}{99}
+\bibitem{foley} FOLEY, J. D. et al. \textit{Computer Graphics: Principles and Practice}. Addison-Wesley, 1996.
+\bibitem{catmull} CATMULL, E. \textit{A subdivision algorithm for computer display of curved surfaces}. Tese, Univ. of Utah, 1974.
+\bibitem{newell} NEWELL, M. E.; NEWELL, R. G.; SANCHA, T. L. A solution to the hidden surface problem. \textit{ACM Annual Conference}, 1972.
+\bibitem{phong} PHONG, B. T. Illumination for computer generated pictures. \textit{CACM}, 18(6), 1975.
+\bibitem{gouraud} GOURAUD, H. Continuous shading of curved surfaces. \textit{IEEE Trans. Computers}, C-20(6), 1971.
+\bibitem{schreiner1993} SCHREINER, W.; BUXBAUM, P. Computer-optimization of vascular trees. \textit{IEEE Trans. Biomedical Engineering}, 1993.
+\bibitem{vtk} VTK Documentation. \url{https://vtk.org/}
+\end{thebibliography}
+\end{frame}
+
+% ---------------------------------------------------------
+\appendix
+\section{Apêndice}
+
+\begin{frame}[fragile]{Comandos de Execução}
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+cd src
+python3 integracao.py                  # menu: opcoes 6 e 7 (TP2)
+python3 modulos/modulo2_2.py ../data/dados_modelos3D/tree3D_Nterm016.vtk
+python3 modulos/modulo3_2.py ../data/dados_modelos3D/tree3D_Nterm032.vtk
+\end{lstlisting}
+
+\begin{block}{Roteiro de demonstração}
+\small
+Módulo 2: gire a árvore e alterne culling, Z-Buffer e Pintor. Módulo 3: alterne \emph{Flat}, Gouraud e Phong.
+\end{block}
+\end{frame}
+
+\begin{frame}{Obrigado!}
+\begin{center}
+{\Huge Obrigado!}\\[0.5cm]
+{\large Perguntas?}\\[0.5cm]
+\small\url{https://github.com/Caualemoscamara/BCC327-TP1}
+\end{center}
+\end{frame}
+
+\end{document}

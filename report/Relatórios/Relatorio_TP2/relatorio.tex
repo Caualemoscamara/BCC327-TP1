@@ -1,0 +1,447 @@
+\documentclass[11pt,a4paper]{article}
+
+% Relatório do TP2 -- BCC327 Computação Gráfica (UFOP)
+% Mesmo estilo visual do relatório do TP1.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{geometry}
+\geometry{a4paper,top=2.5cm,bottom=2.5cm,left=2.0cm,right=2.0cm}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=ufopred,citecolor=deepnavy,urlcolor=ufopred]{hyperref}
+
+\definecolor{ufopred}{RGB}{140,29,36}
+\definecolor{deepnavy}{RGB}{20,35,60}
+\definecolor{lightgray}{RGB}{245,247,250}
+\definecolor{darkslate}{RGB}{30,40,50}
+\definecolor{codegray}{RGB}{90,90,90}
+
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{14pt}
+\rhead{\textcolor{darkslate}{\small \textbf{BCC327 -- Computação Gráfica}}}
+\lhead{\textcolor{darkslate}{\small TP2 -- Visibilidade e iluminação em árvores CCO}}
+\cfoot{\thepage}
+\tcbuselibrary{skins,breakable}
+\setlength{\parskip}{0.25em}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{codegray}\itshape,
+  keywordstyle=\color{deepnavy}\bfseries,
+  frame=single,
+  rulecolor=\color{deepnavy},
+  backgroundcolor=\color{lightgray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  literate={ã}{{\~a}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ç}{{\c c}}1 {ê}{{\^e}}1 {ú}{{\'u}}1
+}
+
+% Caixa de aviso para figura ainda não inserida (remova quando inserir a captura)
+\newcommand{\figuraopcional}[3]{%
+  \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{%
+  \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering\small\textcolor{ufopred}{[INSERIR CAPTURA DE TELA: \texttt{figures/\detokenize{#1}}]}\\ #3}}}}
+
+\begin{document}
+
+% ----------------------------------------------------------------------
+% Título
+% ----------------------------------------------------------------------
+\begin{center}
+  {\large\textbf{UNIVERSIDADE FEDERAL DE OURO PRETO -- UFOP}}\\
+  {\small Departamento de Computação -- DECOM\\
+  Curso de Ciência da Computação}\\[0.55cm]
+  {\LARGE\bfseries\textcolor{ufopred}{Visualização 3D Avançada de Árvores Arteriais CCO: Visibilidade e Iluminação}}\\[0.35cm]
+  {\large
+  \textbf{Cauã Lemos Câmara},
+  \textbf{César Augusto Tiago Totô} e
+  \textbf{Roberto Antonino Menegassi Filho}}\\[0.15cm]
+  {\small Disciplina: BCC327 -- Computação Gráfica \quad Semestre: 2026.2\\
+  Docente: Prof. Dr. Rafael Alves Bonfim de Queiroz\\
+  Trabalho Prático 2 (TP2) \quad Dezembro de 2026}
+\end{center}
+
+% ----------------------------------------------------------------------
+% Resumo
+% ----------------------------------------------------------------------
+\begin{tcolorbox}[colback=lightgray,colframe=deepnavy,arc=3pt,title=\textbf{RESUMO},fonttitle=\bfseries]
+\small
+Este trabalho descreve a evolução do visualizador de árvores arteriais \emph{Constrained Constructive Optimization} (CCO), desenvolvido no TP1, para uma aplicação de visualização científica 3D com remoção de superfícies escondidas e iluminação. Em relação ao TP1, em que os vasos eram desenhados por tubos gerados pela biblioteca, os vasos passam a ser representados por uma malha triangulada construída pelo grupo (cilindros fechados de oito lados, com 34 vértices e 32 triângulos por vaso). Sobre essa malha foi implementado um \emph{pipeline} de rasterização em software com transformação de câmera, projeção em perspectiva e paralela, \emph{Back-Face Culling} (critério $\mathbf N\cdot\mathbf V>0$), Algoritmo do Pintor e Z-Buffer com interpolação baricêntrica de profundidade, todos ativáveis de forma independente. Em um modelo de 64 terminais (4064 triângulos), o culling descartou 50,6\% dos triângulos e o Z-Buffer rejeitou 2697 fragmentos de faces frontais ocultas por outros vasos, o que mostra que as técnicas são complementares; a ordenação do Pintor divergiu do Z-Buffer em 239 de 14\,281 pixels cobertos (1,7\%). O módulo de iluminação configura uma fonte de luz e alterna os modos de sombreamento \emph{Flat}, Gouraud e Phong por meio do \emph{pipeline} do VTK; nos testes, os modos Gouraud e Phong produziram imagens idênticas, o que é discutido no texto. Os módulos opcionais do enunciado (transparência, textura, \emph{ray casting} e \emph{ray tracing}) não foram implementados.
+\vspace{0.15cm}
+
+\textbf{Palavras-chave:} Computação Gráfica; CCO; Back-Face Culling; Z-Buffer; Algoritmo do Pintor; sombreamento; PyVista.
+\end{tcolorbox}
+
+% ----------------------------------------------------------------------
+\section{Introdução e objetivos}
+
+O TP1 construiu um visualizador para árvores arteriais geradas pelo método CCO \cite{schreiner1993}, fornecidas pelo docente em formato VTK, abordando leitura dos modelos, transformações, rasterização de linhas e polígonos, antialiasing e recorte. O TP2 parte dessa base e a evolui para o contexto tridimensional, com ênfase no comportamento do \emph{pipeline} gráfico: como a geometria é preparada, quais superfícies são visíveis e como a luz determina a cor de cada ponto da imagem.
+
+Este relatório concentra-se no que foi \textbf{acrescentado ou alterado em relação ao TP1}; os módulos do TP1 (rasterização de linhas e polígonos, antialiasing e recortes) são descritos no relatório anterior e permanecem disponíveis na aplicação integrada. Os objetivos específicos do TP2 abordados aqui são:
+\begin{enumerate}[nosep]
+  \item representar a árvore CCO por geometria 3D adequada à iluminação e à visibilidade (malha triangulada de cilindros);
+  \item demonstrar e comparar \emph{Back-Face Culling}, Z-Buffer e Algoritmo do Pintor;
+  \item incluir uma fonte de luz e demonstrar modelos de sombreamento (\emph{Flat}, Gouraud e Phong);
+  \item distinguir claramente o que foi implementado pelo grupo do que é executado internamente pela biblioteca.
+\end{enumerate}
+
+\paragraph{Escopo.} Os módulos obrigatórios 1, 2 e 3 do enunciado foram desenvolvidos. Os módulos marcados como opcionais (transparência com \emph{alpha blending}, mapeamento de textura, \emph{ray casting}, introdução a \emph{ray tracing} e recurso adicional de visualização científica) \textbf{não foram implementados}. O método CCO em si não foi reimplementado; os modelos são dados de entrada.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Evolução do TP1 para o TP2.}
+\label{tab:evolucao}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Aspecto} & \textbf{TP1} & \textbf{TP2}\\
+\midrule
+Geometria dos vasos & Tubos gerados pelo filtro \texttt{tube} do PyVista (biblioteca). & Malha triangulada construída pelo grupo: cilindros de 8 lados com tampas, atributos por vértice e por triângulo.\\
+Visibilidade & Teste de profundidade feito pelo VTK; ordenação por $z$ apenas no módulo de rasterização por Scanline. & \emph{Pipeline} de software próprio com Back-Face Culling, Z-Buffer e Pintor ativáveis individualmente, com contadores.\\
+Iluminação & Iluminação padrão do VTK, sem controle. & Fonte de luz configurada e seleção de \emph{Flat}/Gouraud/Phong.\\
+Câmera & Projeção e vistas por \emph{widgets}. & Parâmetros da câmera do VTK são lidos e reaproveitados pelo rasterizador de software, atualizado ao fim de cada interação.\\
+Integração & \texttt{main.py} e módulos isolados. & \texttt{integracao.py}, com menu para os módulos do TP1 e do TP2.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\section{Fundamentação teórica}
+
+\subsection{Malha triangulada de cilindros}
+
+Cada segmento do arquivo CCO, com extremos $\mathbf p_1$ e $\mathbf p_2$ e raio $r$, é substituído por um cilindro. Com $\mathbf d=(\mathbf p_2-\mathbf p_1)/\|\mathbf p_2-\mathbf p_1\|$, escolhe-se um vetor unitário $\mathbf u\perp\mathbf d$ e define-se $\mathbf w=\mathbf d\times\mathbf u$, de modo que $(\mathbf u,\mathbf w,\mathbf d)$ forma uma base ortonormal à direita. Os vértices de cada anel circular de $n$ lados são
+\begin{equation}
+\mathbf v_k=\mathbf p+r\left(\cos\theta_k\,\mathbf u+\sin\theta_k\,\mathbf w\right),\qquad \theta_k=\frac{2\pi k}{n},\quad k=0,\dots,n-1,
+\label{eq:anel}
+\end{equation}
+com $\mathbf p=\mathbf p_1$ no anel inferior e $\mathbf p=\mathbf p_2$ no superior. A superfície lateral é formada por $2n$ triângulos e cada tampa por $n$ triângulos em leque em torno do centro do anel.
+
+A ordem dos vértices em cada triângulo (\emph{winding}) define o sentido da normal $\mathbf N=(\mathbf v_1-\mathbf v_0)\times(\mathbf v_2-\mathbf v_0)$. Para que o \emph{Back-Face Culling} funcione, as normais de todas as faces de um sólido fechado devem apontar para fora, de modo que a ordenação anti-horária vista de fora seja respeitada de forma consistente.
+
+\subsection{Câmera e projeção}
+
+Dados a posição do observador $\mathbf O$, a direção de visada $\mathbf f$ (unitária) e o vetor ``para cima'' aproximado $\mathbf{up}$, constrói-se a base da câmera $\mathbf s=\mathbf f\times\mathbf{up}$ (normalizado) e $\mathbf u_c=\mathbf s\times\mathbf f$. Um ponto $\mathbf P$ do mundo é levado ao sistema de coordenadas da câmera por
+\begin{equation}
+x_e=(\mathbf P-\mathbf O)\cdot\mathbf s,\qquad y_e=(\mathbf P-\mathbf O)\cdot\mathbf u_c,\qquad z_e=(\mathbf P-\mathbf O)\cdot\mathbf f .
+\end{equation}
+Na projeção em perspectiva, com ângulo de visão vertical $\varphi$ e imagem quadrada de $N$ pixels,
+\begin{equation}
+p_x=\frac{N}{2}\left(\frac{x_e}{z_e\tan(\varphi/2)}+1\right),\qquad p_y=\frac{N}{2}\left(\frac{y_e}{z_e\tan(\varphi/2)}+1\right),
+\label{eq:persp}
+\end{equation}
+e, na projeção paralela, o divisor $z_e\tan(\varphi/2)$ é substituído por uma meia-altura constante $h$ (escala paralela da câmera). Os valores $z_e$ são mantidos para os testes de profundidade.
+
+\subsection{Back-Face Culling}
+
+Uma face é \emph{frontal} quando sua normal externa aponta, em algum grau, para o observador \cite{foley1996}. Com $\mathbf V$ o vetor do ponto da face ao observador, o critério é
+\begin{equation}
+\mathbf N\cdot\mathbf V>0\;\Rightarrow\;\text{face frontal (mantida)};\qquad \mathbf N\cdot\mathbf V\le0\;\Rightarrow\;\text{face traseira (descartada)}.
+\end{equation}
+Em perspectiva $\mathbf V=\mathbf O-\mathbf c$, com $\mathbf c$ o centroide do triângulo; em projeção paralela $\mathbf V=-\mathbf f$ para todas as faces. Equivalentemente, a face é frontal quando seus vértices projetados aparecem em ordem anti-horária, ou seja, quando a área assinada do triângulo 2D é positiva. O critério vale apenas para sólidos fechados, nos quais toda face traseira é necessariamente ocultada pelo próprio sólido; ele não resolve a oclusão entre objetos distintos.
+
+\subsection{Z-Buffer}
+
+O Z-Buffer \cite{catmull1974} mantém, para cada pixel, a menor profundidade já desenhada. Para cada fragmento de um triângulo, calcula-se sua profundidade $z$ e a cor só é gravada se $z$ for menor que o valor armazenado. As coordenadas baricêntricas $(\alpha,\beta,\gamma)$ do centro do pixel $(x,y)$ em relação ao triângulo projetado $(x_i,y_i)$ são
+\begin{align}
+\alpha&=\frac{(y_1-y_2)(x-x_2)+(x_2-x_1)(y-y_2)}{\Delta},\\
+\beta&=\frac{(y_2-y_0)(x-x_2)+(x_0-x_2)(y-y_2)}{\Delta},\qquad \gamma=1-\alpha-\beta,\\
+\Delta&=(y_1-y_2)(x_0-x_2)+(x_2-x_1)(y_0-y_2),
+\end{align}
+e o pixel pertence ao triângulo se $\alpha,\beta,\gamma\ge0$. Na projeção paralela, $z$ é interpolado linearmente, $z=\alpha z_0+\beta z_1+\gamma z_2$. Em perspectiva a interpolação linear em tela é incorreta para $z$, mas é válida para $1/z$, que é afim no espaço da imagem; assim,
+\begin{equation}
+\frac{1}{z}=\frac{\alpha}{z_0}+\frac{\beta}{z_1}+\frac{\gamma}{z_2}.
+\label{eq:zpersp}
+\end{equation}
+
+\subsection{Algoritmo do Pintor}
+
+O Algoritmo do Pintor \cite{newell1972} ordena as primitivas da mais distante para a mais próxima e as desenha nessa ordem, de modo que as mais próximas sobrescrevam as mais distantes, sem buffer de profundidade. Usa-se, em geral, uma profundidade representativa da primitiva (aqui, a média dos $z_e$ dos três vértices). A ordenação por uma única profundidade é uma aproximação: triângulos que se interpenetram ou formam ciclos de sobreposição não admitem ordem correta. Sua utilidade prática está na transparência, em que a ordem de composição importa.
+
+\subsection{Complementaridade das técnicas}
+
+As três técnicas atuam em níveis diferentes. O \emph{Back-Face Culling} é um teste por face, barato, que elimina cerca de metade dos triângulos de um sólido fechado antes da rasterização, mas não resolve a oclusão entre objetos. O Z-Buffer resolve a visibilidade exatamente por pixel, para qualquer geometria, ao custo de memória adicional e de testes por fragmento. O Pintor dispensa o buffer, mas é aproximado e exige ordenação; é adequado quando a ordem de desenho precisa ser controlada, como na transparência. Na prática, o culling é combinado ao Z-Buffer: o primeiro reduz o trabalho, o segundo garante a correção.
+
+\subsection{Iluminação e sombreamento}
+
+No modelo de reflexão de Phong \cite{phong1975}, a intensidade em um ponto com normal $\mathbf N$, vetor para a luz $\mathbf L$ e vetor para o observador $\mathbf V$ é
+\begin{equation}
+I=k_a I_a+k_d I_l\max(0,\mathbf N\cdot\mathbf L)+k_s I_l\max(0,\mathbf R\cdot\mathbf V)^{m},\qquad \mathbf R=2(\mathbf N\cdot\mathbf L)\mathbf N-\mathbf L,
+\label{eq:phong}
+\end{equation}
+em que $k_a$, $k_d$ e $k_s$ são os coeficientes ambiente, difuso e especular, e $m$ o expoente de brilho. A componente difusa produz o sombreamento gradual conforme a orientação da superfície; a especular produz o brilho concentrado.
+
+Os métodos de sombreamento diferem em \emph{onde} a Equação~\ref{eq:phong} é avaliada (Tabela~\ref{tab:sombreamento}). Em um cilindro de poucos lados, a diferença é visível: o \emph{Flat} mostra as facetas, enquanto a interpolação de normais suaviza a superfície curva que a malha aproxima.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparação entre os métodos de sombreamento.}
+\label{tab:sombreamento}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Método} & \textbf{Onde a iluminação é calculada} & \textbf{Consequências}\\
+\midrule
+\emph{Flat} & Uma vez por triângulo, com a normal da face. & Mais barato; facetas visíveis; sem brilho especular suave.\\
+Gouraud \cite{gouraud1971} & Por vértice; as cores resultantes são interpoladas na face. & Superfície suave; brilhos especulares pequenos podem ser perdidos ou deformados quando caem entre vértices.\\
+Phong \cite{phong1975} & Por fragmento, com a normal interpolada e renormalizada. & Melhor qualidade, em especial para o brilho especular; custo maior.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\section{Metodologia e arquitetura da aplicação}
+
+\subsection{Tecnologias e organização}
+
+A aplicação continua em Python, com PyVista/VTK para janela, câmera, \emph{widgets} e iluminação, NumPy para cálculo numérico e Matplotlib para mapa de cores. Os módulos do TP2 ficam em \texttt{src/modulos/} (\texttt{modulo1\_2.py}, \texttt{modulo2\_2.py} e \texttt{modulo3\_2.py}) e o menu de integração em \texttt{src/integracao.py}. A Tabela~\ref{tab:impl} separa o que foi implementado pelo grupo do que é feito pela biblioteca.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Implementação do grupo \emph{versus} recursos da biblioteca no TP2.}
+\label{tab:impl}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Módulo} & \textbf{Implementado pelo grupo} & \textbf{Biblioteca (PyVista/VTK/NumPy)}\\
+\midrule
+1 & Construção da malha de cilindros (base $\mathbf u,\mathbf w,\mathbf d$, anéis, tampas, \emph{winding}); escala do raio; atributos por vértice e por triângulo; leitura dos segmentos. & Leitura do VTK (\texttt{pyvista.read}); exibição da malha; câmera, rotação e zoom; \emph{widgets}.\\
+2 & Transformação de câmera e projeção; Back-Face Culling ($\mathbf N\cdot\mathbf V$ e área assinada); Algoritmo do Pintor; Z-Buffer com coordenadas baricêntricas e profundidade correta em perspectiva; cor difusa por triângulo; contadores. & Parâmetros da câmera (posição, ângulo, escala paralela); exibição da imagem calculada (\texttt{ImageData}); o painel 3D à esquerda usa o teste de profundidade do próprio VTK.\\
+3 & Configuração da luz e dos coeficientes de material; interface de seleção do modo de sombreamento. & Cálculo de iluminação e sombreamento (\emph{Flat}/Gouraud/Phong) executado pelo VTK.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Módulo 1: geometria 3D e preparação da cena}
+
+A função \texttt{construir\_cilindros} percorre os segmentos e, para cada um, aplica a construção da Equação~\ref{eq:anel} com $n=8$. A base ortonormal usa um vetor auxiliar alinhado ao eixo coordenado em que $\mathbf d$ tem a menor componente, o que evita produtos vetoriais degenerados. Cada vaso gera 34 vértices (dois anéis laterais de 8 vértices e dois anéis de tampa de 8 vértices, mais um centro por tampa) e 32 triângulos (16 laterais e 8 por tampa). Os anéis laterais e os das tampas são vértices distintos, o que permite tratar separadamente as arestas vivas entre a lateral e as tampas. Cada triângulo e cada vértice guarda o raio do vaso de origem, usado pelo mapa de cores $R=t$, $G=0{,}5$, $B=1-t$, com $t=(r-r_{\min})/(r_{\max}-r_{\min})$, o mesmo do TP1.
+
+\paragraph{Espessura geométrica.} Os raios do arquivo e as coordenadas dos pontos não estão na mesma escala numérica (no modelo de 16 terminais, raio máximo de $0{,}687$ contra diagonal de $0{,}089$ para a caixa envolvente), de modo que usar o raio diretamente como medida geométrica produziria vasos maiores que a árvore. O raio visual é então $r_{vis}=\kappa\,r$ com $\kappa=0{,}015\,D/r_{\max}$, em que $D$ é a diagonal da caixa envolvente. O maior vaso tem raio de 1,5\% de $D$ e os demais mantêm a proporção entre os raios originais. A espessura, portanto, é proporcional ao raio, mas não corresponde à dimensão física.
+
+A cena oferece três vistas predefinidas (frontal, lateral e superior, nos planos $yz$, $xz$ e $xy$), rotação, zoom e deslocamento pela interação do VTK, e uma caixa de seleção para exibir as arestas dos triângulos e inspecionar a malha.
+
+\subsection{Módulo 2: remoção de superfícies escondidas}
+
+O módulo adiciona à janela um segundo painel, em que uma imagem é calculada pelo código do grupo a partir da câmera atual do painel 3D. Assim, o VTK exibe a árvore à esquerda e o rasterizador de software mostra, à direita, o resultado de cada técnica. A imagem é recalculada quando uma caixa de seleção muda e ao final de cada interação do mouse (observador do evento \texttt{EndInteractionEvent}); as teclas \texttt{u} (atualizar) e \texttt{k} (alternar atualização automática) completam o controle. O processamento por quadro é:
+
+\begin{enumerate}[nosep]
+  \item ler da câmera do VTK a posição, o ponto focal, o vetor ``para cima'', o ângulo de visão e o tipo de projeção, e montar a base $(\mathbf s,\mathbf u_c,\mathbf f)$;
+  \item projetar todos os vértices pela Equação~\ref{eq:persp} (ou por sua versão paralela), obtendo $(p_x,p_y,z_e)$; triângulos com algum vértice atrás da câmera ($z_e\le10^{-6}$) são descartados;
+  \item para cada triângulo, calcular $\mathbf N$, $\mathbf V$ e $\mathbf N\cdot\mathbf V$; se o culling estiver ligado e a face for traseira, descartá-la;
+  \item calcular a cor do triângulo (cor do raio modulada pelo ângulo entre $\mathbf N$ e $\mathbf V$);
+  \item se o Pintor estiver ligado, ordenar a lista por $z_e$ médio decrescente;
+  \item rasterizar cada triângulo: para cada pixel da caixa envolvente, calcular $(\alpha,\beta,\gamma)$ no centro do pixel e, se estiver dentro, calcular $z$ e gravar a cor, com ou sem teste do Z-Buffer.
+\end{enumerate}
+
+O trecho a seguir resume os dois critérios centrais (código completo em \texttt{modulo2\_2.py}).
+
+\begin{lstlisting}[language=Python,caption={Critério do culling e teste de profundidade (simplificado).}]
+# Back-Face Culling: face frontal se N.V > 0
+N = np.cross(v1 - v0, v2 - v0)
+V = -cam["f"] if cam["ortografica"] else cam["olho"] - centroide
+frontal = np.dot(N, V) > 0.0
+
+# Profundidade do fragmento e Z-Buffer
+if ortografica:
+    z = alfa*z0 + beta*z1 + gama*z2
+else:
+    z = 1.0 / (alfa/z0 + beta/z1 + gama/z2)   # 1/z e' afim em tela
+if z < zbuf[y, x]:
+    zbuf[y, x] = z; cbuf[y, x] = cor
+\end{lstlisting}
+
+Como verificação de consistência, o código compara o resultado do critério 3D $\mathbf N\cdot\mathbf V$ com o sinal da área assinada do triângulo projetado e conta as divergências. Quando o culling está desligado, faces traseiras são coloridas com o cosseno invertido, de modo que a oclusão incorreta seja visível. O fator de cor é $0{,}25+0{,}75\cos\theta$, com $\cos\theta=\mathbf N\cdot\mathbf V/(\|\mathbf N\|\|\mathbf V\|)$; trata-se de iluminação difusa com a luz posicionada no observador, calculada uma vez por triângulo (portanto de tipo \emph{Flat}).
+
+O painel exibe contadores em tempo real: total de triângulos, descartados por culling, rasterizados, fragmentos gerados, gravados, rejeitados pelo Z-Buffer e tempo de execução.
+
+\subsection{Módulo 3: fontes de luz e sombreamento}
+
+O módulo desativa a iluminação padrão (\texttt{lighting="none"}) e adiciona uma única fonte de luz, do tipo \emph{camera light} (que acompanha o observador, como uma lanterna), branca, com intensidade $1{,}2$. O material é configurado com $k_a=0{,}1$, $k_d=0{,}4$, $k_s=1{,}0$ e expoente especular $m=128$. Três botões de seleção alternam a propriedade \texttt{interpolation} do ator entre \texttt{flat}, \texttt{gouraud} e \texttt{phong}; o modo inicial é \emph{Flat}. O cálculo da Equação~\ref{eq:phong} é feito pelo VTK; a contribuição do grupo é a configuração da luz, do material e do controle interativo.
+
+% ----------------------------------------------------------------------
+\section{Resultados}
+
+Os testes de visibilidade usaram uma câmera sintética construída com a mesma função do módulo (\texttt{montar\_camera}): direção de observação $(1;\,0{,}8;\,0{,}6)$, distância de $1{,}6D$, ângulo de visão de $30^\circ$, projeção em perspectiva e imagem de $400\times400$ pixels. As contagens são determinísticas; os tempos foram medidos em execução sem janela e dependem da máquina.
+
+\subsection{Geometria 3D}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Malhas geradas para dois modelos 3D.}
+\label{tab:malhas}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Atributo} & \texttt{tree3D\_Nterm016} & \texttt{tree3D\_Nterm064}\\
+\midrule
+Pontos (CCO) & 32 & 128\\
+Vasos (segmentos) & 31 & 127\\
+Vértices da malha & 1054 & 4318\\
+Triângulos & 992 & 4064\\
+Raio mínimo / máximo & 0,2261241 / 0,6870107 & 0,2052275 / 1,0178489\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os números confirmam as relações de 34 vértices e 32 triângulos por vaso ($31\times34=1054$; $127\times32=4064$). Verificou-se numericamente, para o modelo de 16 terminais, que as normais calculadas pela ordem dos vértices apontam para fora em todos os 992 triângulos (laterais, na direção radial; tampas, na direção do eixo), condição necessária ao culling. Em todos os testes do rasterizador, o critério $\mathbf N\cdot\mathbf V$ e o sinal da área assinada 2D concordaram (zero divergências).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{app_modulo2.png}
+\caption{Interface do módulo 2 (captura da aplicação).}
+\label{fig:app}
+\end{figure}
+
+\subsection{Remoção de superfícies escondidas}
+
+A Tabela~\ref{tab:visib} reúne as contagens para cinco combinações de técnicas no modelo de 64 terminais, e a Figura~\ref{fig:visib} apresenta as imagens correspondentes.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Métricas do rasterizador de software (\texttt{tree3D\_Nterm064}, 4064 triângulos, perspectiva, $400\times400$).}
+\label{tab:visib}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Configuração} & \textbf{Descartados} & \textbf{Rasteriz.} & \textbf{Fragmentos} & \textbf{Gravados} & \textbf{Rejeit. Z} & \textbf{Tempo (s)}\\
+\midrule
+Sem culling, sem Z, sem Pintor & 0 & 4064 & 36\,206 & 36\,206 & 0 & 0,86\\
+Sem culling, com Z-Buffer & 0 & 4064 & 36\,206 & 17\,947 & 18\,259 & 0,82\\
+Culling + Z-Buffer & 2058 & 2006 & 18\,103 & 15\,406 & 2697 & 0,48\\
+Culling + Pintor (sem Z) & 2058 & 2006 & 18\,103 & 18\,103 & 0 & 0,42\\
+Somente culling & 2058 & 2006 & 18\,103 & 18\,103 & 0 & 0,39\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{visib_n064.png}
+\caption{Resultado do rasterizador de software no modelo de 64 terminais: (a) nenhuma técnica; (b) Z-Buffer; (c) culling e Z-Buffer; (d) culling e Pintor. Em (a), nota-se a oclusão incorreta (faces traseiras sobrescrevendo frontais) na região do tronco.}
+\label{fig:visib}
+\end{figure}
+
+\paragraph{Back-Face Culling.} O culling descartou 2058 dos 4064 triângulos (50,6\%) e reduziu o número de fragmentos de 36\,206 para 18\,103 (metade), com redução de cerca de 41\% no tempo de execução em relação ao Z-Buffer sozinho (0,82~s para 0,48~s). A redução à metade dos fragmentos é coerente com o fato de que, em um sólido fechado, as faces frontais e traseiras cobrem a mesma área projetada. No modelo de 16 terminais, o culling descartou 518 de 992 triângulos (52,2\%) em perspectiva e exatamente 496 de 992 (50\%) em projeção paralela. Em projeção paralela o vetor $\mathbf V$ é o mesmo para todas as faces, enquanto em perspectiva ele varia com a posição, o que altera a quantidade de faces frontais de cada vaso.
+
+\paragraph{Z-Buffer.} Sem culling, o Z-Buffer rejeitou 18\,259 dos 36\,206 fragmentos (50,4\%). Com culling ligado, esse número caiu para 2697 (14,9\% dos 18\,103 fragmentos), o que indica que a maior parte das rejeições do primeiro caso vinha de faces traseiras. As 2697 rejeições restantes ocorrem entre faces frontais e correspondem à oclusão entre vasos distintos (cilindros convexos não ocultam suas próprias faces frontais), que o culling sozinho não resolve. Das duas técnicas, apenas o Z-Buffer garante o resultado correto por pixel. Comparando culling com e sem Z-Buffer, 1895 pixels (13,3\% dos 14\,281 pixels cobertos) tiveram cor diferente.
+
+\paragraph{Algoritmo do Pintor.} Com culling e sem Z-Buffer, a ordenação por profundidade média produziu uma imagem diferente da obtida com Z-Buffer em 239 dos 14\,281 pixels cobertos (1,7\%) (Figura~\ref{fig:diff}). A divergência é esperada: os cilindros se interpenetram nas bifurcações, e ordenar por uma única profundidade por triângulo não resolve interseções. A imagem do Pintor é, portanto, uma boa aproximação para esta cena, mas não exata. A diferença de tempo em relação ao Z-Buffer foi pequena nesta implementação em Python (0,42~s contra 0,48~s, em execução única e sujeita a variações da máquina), de modo que a principal vantagem do Pintor aqui é conceitual e de aplicabilidade à transparência, não de desempenho.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{diff_visib.png}
+\caption{Pixels diferentes entre (esquerda) Pintor e Z-Buffer, ambos com culling, e (direita) culling sem Z-Buffer e culling com Z-Buffer.}
+\label{fig:diff}
+\end{figure}
+
+\subsection{Iluminação e sombreamento}
+
+A Figura~\ref{fig:shade} compara os modos \emph{Flat} e Phong sobre o tronco da árvore, com a luz acompanhando a câmera. No modo \emph{Flat}, cada uma das 8 facetas laterais tem cor uniforme e as arestas entre facetas são visíveis; a componente difusa aparece como variação de brilho entre facetas. No modo Phong, a normal varia suavemente, o cilindro parece curvo e surge um realce especular estreito ao longo do vaso, associado a $k_s=1{,}0$ e $m=128$.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{shade_flat_zoom.png}
+  \caption{\emph{Flat}.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{shade_phong_zoom.png}
+  \caption{Phong (idêntico ao Gouraud do VTK).}
+\end{subfigure}
+\caption{Sombreamento do tronco no módulo 3, com a luz fixa ao observador.}
+\label{fig:shade}
+\end{figure}
+
+\paragraph{Gouraud e Phong no VTK.} Ao comparar, pixel a pixel, as capturas obtidas com os valores \texttt{gouraud} e \texttt{phong} da propriedade \texttt{interpolation}, nas mesmas condições, as imagens foram idênticas (diferença máxima nula, em VTK 9.7.2 com renderização por software). O motivo é que o \emph{pipeline} OpenGL do VTK calcula a iluminação por fragmento com normais interpoladas, de modo que ambos os modos resultam em um sombreamento do tipo Phong. Assim, a aplicação distingue visualmente \emph{Flat} de sombreamento suave, mas não reproduz o Gouraud clássico (iluminação por vértice com interpolação de cor), cujo efeito foi discutido na Seção~2 e na Tabela~\ref{tab:sombreamento}.
+
+% ----------------------------------------------------------------------
+\section{Discussão}
+
+\paragraph{Decisões de implementação.} O rasterizador de software roda em paralelo ao VTK e não o substitui: o painel 3D usa o \emph{pipeline} da biblioteca, e o painel de software existe para expor, com contadores, o que cada técnica faz. A escolha de lê-lo da câmera do VTK permite que o mesmo ponto de vista alimente os dois painéis. A malha com 8 lados foi um compromisso entre fidelidade e número de triângulos, pois o custo do rasterizador cresce com o número de triângulos.
+
+\paragraph{Limitações.}
+\begin{itemize}[nosep]
+  \item \textbf{Desempenho.} O rasterizador percorre pixels em laços Python; a imagem é pequena ($300\times300$ no módulo interativo) e o recálculo leva de décimos de segundo a cerca de um segundo conforme o modelo, o que impede a interação fluida. Vetorizar a varredura com NumPy reduziria esse custo.
+  \item \textbf{Recorte no plano próximo.} Triângulos com algum vértice atrás da câmera são descartados inteiros em vez de recortados, o que pode causar falhas quando a câmera se aproxima muito da árvore.
+  \item \textbf{Iluminação no rasterizador.} A cor calculada no módulo 2 é difusa por triângulo (tipo \emph{Flat}) e usa luz no observador; Gouraud e Phong não estão implementados no código do grupo, e sim apenas selecionados no módulo 3 por meio do VTK.
+  \item \textbf{Fonte de luz.} A luz do módulo 3 é fixa ao observador e não possui controles de posição ou intensidade na interface.
+  \item \textbf{Pintor.} A ordenação por profundidade média falha com interpenetração, como medido na Seção~4.2.
+  \item \textbf{Escala do raio.} A espessura é proporcional ao raio, mas não reflete a dimensão física do vaso.
+\end{itemize}
+
+\paragraph{Trabalhos futuros.} A implementação de Gouraud e Phong no rasterizador de software, com normais por vértice e interpolação baricêntrica, permitiria comparar os três modelos com controle total, além dos módulos opcionais não desenvolvidos (transparência com ordenação, textura e seleção de vasos por \emph{ray casting}).
+
+% ----------------------------------------------------------------------
+\section{Conclusão}
+
+O TP2 evoluiu o visualizador do TP1 em três frentes: a geometria dos vasos passou a ser uma malha de cilindros triangulados construída pelo grupo; foi implementado um \emph{pipeline} de rasterização em software com Back-Face Culling, Z-Buffer e Algoritmo do Pintor selecionáveis; e foi adicionada uma fonte de luz com seleção de sombreamento. Os experimentos mostraram a complementaridade das técnicas de visibilidade: o culling eliminou metade dos triângulos e dos fragmentos, o Z-Buffer ainda rejeitou fragmentos de faces frontais ocultas por outros vasos, e o Pintor aproximou o resultado com divergência de 1,7\% dos pixels. No sombreamento, ficou evidente a diferença entre facetas (\emph{Flat}) e superfície suave com realce especular (Phong), e observou-se que o VTK não diferencia Gouraud de Phong. As principais pendências são o desempenho do rasterizador em Python, o controle interativo da luz e os módulos opcionais.
+
+\section*{Agradecimentos}
+Os autores agradecem ao Departamento de Computação (DECOM) e à Universidade Federal de Ouro Preto (UFOP) pela infraestrutura e ao Prof.\ Rafael Alves Bonfim de Queiroz pelo material, pelas aulas e pelos modelos CCO fornecidos. Este trabalho utilizou o modelo de inteligência artificial Claude como ferramenta de apoio à edição de imagens. O código-fonte está disponível em \url{https://github.com/Caualemoscamara/BCC327-TP1}.
+
+\newpage
+\sloppy
+\begin{thebibliography}{9}
+
+\bibitem{schreiner1993}
+SCHREINER, W.; BUXBAUM, P.
+Computer-optimization of vascular trees.
+\textit{IEEE Transactions on Biomedical Engineering}, v. 40, n. 5, p. 482--491, 1993.
+
+\bibitem{foley1996}
+FOLEY, J. D.; VAN DAM, A.; FEINER, S. K.; HUGHES, J. F.
+\textit{Computer Graphics: Principles and Practice}.
+2. ed. Reading: Addison-Wesley, 1996.
+
+\bibitem{catmull1974}
+CATMULL, E.
+\textit{A subdivision algorithm for computer display of curved surfaces}.
+Tese (Doutorado) -- University of Utah, 1974.
+
+\bibitem{newell1972}
+NEWELL, M. E.; NEWELL, R. G.; SANCHA, T. L.
+A solution to the hidden surface problem.
+In: \textbf{Proceedings of the ACM Annual Conference}, 1972, p. 443--450.
+
+\bibitem{phong1975}
+PHONG, B. T.
+Illumination for computer generated pictures.
+\textit{Communications of the ACM}, v. 18, n. 6, p. 311--317, 1975.
+
+\bibitem{gouraud1971}
+GOURAUD, H.
+Continuous shading of curved surfaces.
+\textit{IEEE Transactions on Computers}, v. C-20, n. 6, p. 623--629, 1971.
+
+\bibitem{pyvista}
+PYVISTA DEVELOPERS.
+\textit{PyVista Documentation}.
+Disponível em: \url{https://docs.pyvista.org/}. Acesso em: dez. 2026.
+
+\bibitem{vtk}
+KITWARE.
+\textit{VTK -- The Visualization Toolkit}.
+Disponível em: \url{https://vtk.org/}. Acesso em: dez. 2026.
+
+\end{thebibliography}
+
+\end{document}

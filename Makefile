@@ -4,5 +4,5 @@ PYTHON = python3
 
 # Roda o menu iterativo
 all: 
-	$(PYTHON) src/integracao.py
+	cd src && $(PYTHON) integracao.py
 

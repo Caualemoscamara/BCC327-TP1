@@ -1,0 +1,4 @@
+Scripts usados para gerar as figuras do relatorio (rodar a partir da pasta src/ do repositorio):
+  python3 ../report/<pasta_do_relatorio>/scripts/gerar_figuras_visibilidade.py
+  xvfb-run -a python3 .../gerar_figuras_sombreamento.py   (renderizacao offscreen; em maquina com tela basta python3)
+Ajuste OUT (pasta de saida) no inicio de cada script. Os scripts importam os modulos do TP2 (modulo1_2, modulo2_2, modulo3_2).
