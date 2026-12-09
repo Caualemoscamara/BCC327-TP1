@@ -25,7 +25,7 @@ import main
 #Tp2:
 from modulos.modulo1_2 import criar_plotter, carregar_cena
 from modulos.modulo2_2 import configurar_modulo2
-#from modulos.modulo3_2 import 
+from modulos.modulo3_2 import executar
 import modulos.var_global
 
 
@@ -60,7 +60,7 @@ def menu(caminho):
         print("\nTP2 - Árvores CCO:")
         print("6) Módulo 1 - Geometria 3D e cena")
         print("7) Módulo 2 - Remoção de superfícies escondidas")
-        #print("8) Módulo 3 - Iluminação e sombreamento")
+        print("8) Módulo 3 - Iluminação e sombreamento")
         print("9) Trocar modelo")
         print("X) Sair")
         opcao = input("Opção: ").strip()
@@ -80,8 +80,8 @@ def menu(caminho):
             modulo1_2.executar(caminho)
         elif opcao == "7":
             modulo2_2.executar(caminho)
-        #elif opcao == "8":
-            #falta
+        elif opcao == "8":
+            modulo3_2.executar(caminho)
         elif opcao == "9":
             caminho = escolher_modelo(caminho)
         elif opcao == "X":

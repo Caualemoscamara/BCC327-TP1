@@ -154,7 +154,8 @@ Cada arquivo é um `PolyData` com pontos, conectividade dos segmentos (linhas) e
 | 2 (TP2) | Checkbox "Back-Face Culling (N.V > 0)" | Ativa/desativa o descarte de faces traseiras na rasterização |
 | 2 (TP2) | Checkbox "Z-Buffer (teste de profundidade)" | Ativa/desativa o teste de profundidade pixel a pixel |
 | 2 (TP2) | Checkbox "Algoritmo do Pintor (ordena z)" | Ativa/desativa a ordenação dos triângulos por profundidade média |
-| 3 (TP2) | *A preencher* | *A preencher* |
+| 3 (TP2) | Checkbox "Cor em função do raio" | Liga/desliga a coloração por raio nos cilindros 3D triangulados |
+| 3 (TP2) | Radio "Flat" / "Gouraud" / "Phong" | Altera o modelo de sombreamento utilizado |
 
 Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e raio mín./máx. (Módulo 1); nº de polígonos e pixels pintados (Módulo 4); estatísticas do recorte (Módulo 6); e no Módulo 2 (TP2), o painel direito exibe a imagem rasterizada em software acompanhada das métricas em tempo real (total de triângulos, descartados por back-face, rasterizados, fragmentos, gravados, rejeitados pelo Z-Buffer e tempo de execução).
 
@@ -179,7 +180,10 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
    * Desligue **Z-Buffer** e **Algoritmo do Pintor** para observar problemas de oclusão (triângulos distantes sobrepondo os próximos);
    * Ligue apenas o **Algoritmo do Pintor** ou o **Z-Buffer** e compare os resultados visuais, os contadores de fragmentos rejeitados e o tempo de renderização;
    * Alterne o **Back-Face Culling** e confira a redução pela metade nos triângulos enviados para rasterização.
-10. **Módulo 3 (TP2):** *A preencher após a implementação do `modulo3_2.py`.*
+10. **Módulo 3 (TP2):** execute `python3 modulos/modulo3_2.py` (ou a opção 8 em `integracao.py`). Observe os efeitos da iluminação (fonte de luz do tipo "Camera Light", move junto da câmera). Teste as diferentes modelos de sombreamento:
+	* **Flat**
+	* **Gouraud**
+	* **Phong** 
 
 ---
 
@@ -196,7 +200,6 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 | 7 | **Sutherland–Hodgman** (teste de semiplano por borda, interseção por parametrização, passo por borda e encadeamento das 4 bordas na ordem baixo, direita, topo, esquerda, com histórico por etapa); polígono convexo de teste de 7 vértices; conversão tela → mundo e arraste da janela com eventos de mouse |
 | 1 (TP2) | Construção geométrica manual de malhas 3D trianguladas (cilindros fechados de 8 lados com base ortonormal `u, w, d` e tampas superior/inferior); mapeamento de atributos por vértice e por triângulo; gerenciamento de câmera e eventos de interação |
 | 2 (TP2) | Pipeline completo de rasterização em software: transformação de câmera, **Back-Face Culling** ($N \cdot V > 0$) com verificação de área assinada 2D, **Algoritmo do Pintor** (ordenação por profundidade média), **Z-Buffer** com interpolação baricêntrica de profundidade E sombreamento
-| 3 (TP2) | *A preencher* |
 
 ---
  
