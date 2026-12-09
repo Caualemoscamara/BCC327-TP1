@@ -185,10 +185,11 @@ Em tela, o programa também mostra: nome do modelo, nº de pontos/segmentos e ra
 10. **Módulo 3 (TP2):** execute `python3 modulos/modulo3_2.py` (ou a opção 8 em `integracao.py`). Observe os efeitos da iluminação (fonte de luz do tipo "Camera Light", move junto da câmera). Teste as diferentes modelos de sombreamento:
 	* **Flat**
 	* **Gouraud**
-	* **Phong** 
-	Observe, também, a diferença que a fonte de luz provoca na iluminação e sombreamento. Altere entre o tipo de luz e posição/foco da luz pontual:
-	* **Camera Light**
-	* **Scene Light**
+	* **Phong**
+
+Observe, também, a diferença que a fonte de luz provoca na iluminação e sombreamento. Altere entre o tipo de luz e posição/foco da luz pontual:
+* **Camera Light**
+* **Scene Light**
 
 
 ---
